@@ -61,7 +61,7 @@ PremHday_RAW AS ( SELECT [Date],[Holiday] FROM GLB.PremHdays
 ),
 -- Create BCOM.SCHEDULE
 ROSTER_RAW AS ( SELECT [Shift], [Shift_type], [Original_Shift], [LOB], [week_shift], [week_off], [TL_ID], [TL_Name], [OM_ID], [OM_Name], [DPE_ID], [DPE_Name], [Site],
-                       [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], [Booking Email], [CUIC Name], [PST_Start_Date], [Date], [Tenure], 
+                       [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], [Booking Email], [CUIC Name], [PST_Start_Date], [Production_Start_Date], [Date], [Tenure], 
                        [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type] 
                 FROM BCOM.Schedule WHERE [Date] >= '2024-01-01'
 ),
@@ -1025,7 +1025,8 @@ CASE WHEN ROSTER_RAW.[Shift] IN ('AL','UPL','CO','VGH') THEN 7.50 WHEN ROSTER_RA
 CASE WHEN ROSTER_RAW.[Shift] IN ('UPL') THEN 7.50 WHEN ROSTER_RAW.[Shift] IN ('HSL') THEN 3.75 ELSE 0 END AS [SchedUPL(H)],
 ROSTER_RAW.[Site], CSAT_CMB_RAW2.[Csat Score(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Score(VI-CSG NonPhone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG NonPhone)], 
 CSAT_CMB_RAW2.[Psat_survey_VIPhone], CSAT_CMB_RAW2.[Psat_Score_VIPhone], CSAT_CMB_RAW2.[Psat_survey_VINonPhone], CSAT_CMB_RAW2.[Psat_Score_VINonPhone], CSAT_CMB_RAW2.[Psat_survey(UB)], CSAT_CMB_RAW2.[Psat_Score(UB)], 
-CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)]
+CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)],
+ROSTER_RAW.[Production_Start_Date]
 FROM ROSTER_RAW
 LEFT JOIN PremHday_RAW ON PremHday_RAW.[Date] = ROSTER_RAW.[Date]
 LEFT JOIN RAMCO_RAW ON RAMCO_RAW.[EID] = ROSTER_RAW.[Emp ID] AND RAMCO_RAW.[Date] = ROSTER_RAW.[Date]
@@ -1337,7 +1338,8 @@ SELECT
 /*281 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN Phone)],
 /*282 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN Phone)],
 /*283 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN NonPhone)],
-/*284 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)]
+/*284 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)],
+/*285 - ROSTER_RAW*/ EEAAO_RAW.[Production_Start_Date]
 FROM EEAAO_RAW
 )
 SELECT * FROM EEAAO_RAW2;

@@ -77,7 +77,7 @@ BEGIN
     ),
     -- Create BCOM.SCHEDULE
     ROSTER_RAW AS ( SELECT [Shift], [Shift_type], [Original_Shift], [LOB], [week_shift], [week_off], [TL_ID], [TL_Name], [OM_ID], [OM_Name], [DPE_ID], [DPE_Name], [Site],
-                           [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], [Booking Email], [CUIC Name], [PST_Start_Date], [Date], [Tenure], 
+                           [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], [Booking Email], [CUIC Name], [PST_Start_Date], [Production_Start_Date], [Date], [Tenure], 
                            [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type] 
                     FROM BCOM.Schedule WHERE [Date] >= '2024-01-01'
     ),
@@ -1041,7 +1041,8 @@ BEGIN
     CASE WHEN ROSTER_RAW.[Shift] IN ('UPL') THEN 7.50 WHEN ROSTER_RAW.[Shift] IN ('HSL') THEN 3.75 ELSE 0 END AS [SchedUPL(H)],
     ROSTER_RAW.[Site], CSAT_CMB_RAW2.[Csat Score(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Score(VI-CSG NonPhone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG NonPhone)], 
     CSAT_CMB_RAW2.[Psat_survey_VIPhone], CSAT_CMB_RAW2.[Psat_Score_VIPhone], CSAT_CMB_RAW2.[Psat_survey_VINonPhone], CSAT_CMB_RAW2.[Psat_Score_VINonPhone], CSAT_CMB_RAW2.[Psat_survey(UB)], CSAT_CMB_RAW2.[Psat_Score(UB)], 
-    CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)]
+    CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)], 
+    ROSTER_RAW.[Production_Start_Date]
     FROM ROSTER_RAW
     LEFT JOIN PremHday_RAW ON PremHday_RAW.[Date] = ROSTER_RAW.[Date]
     LEFT JOIN RAMCO_RAW ON RAMCO_RAW.[EID] = ROSTER_RAW.[Emp ID] AND RAMCO_RAW.[Date] = ROSTER_RAW.[Date]
@@ -1353,7 +1354,8 @@ BEGIN
     /*281 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN Phone)],
     /*282 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN Phone)],
     /*283 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN NonPhone)],
-    /*284 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)]
+    /*284 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)],
+    /*285 - ROSTER_RAW*/ EEAAO_RAW.[Production_Start_Date]
     FROM EEAAO_RAW
     )
 
@@ -1419,7 +1421,8 @@ BEGIN
 		[ScheduleHours(H)], [IO_Standard(H)], [IO_Standard_ExcluBreak(H)], [SchedLeave(H)], [SchedUPL(H)], [Site], 
         [Csat Score(VI-CSG Phone)], [Csat Survey(VI-CSG Phone)], [Csat Score(VI-CSG NonPhone)], [Csat Survey(VI-CSG NonPhone)], 
         [Psat_survey_VIPhone], [Psat_Score_VIPhone], [Psat_survey_VINonPhone], [Psat_Score_VINonPhone], 
-        [Psat_survey(UB)], [Psat_Score(UB)], [Psat Score(EN)], [Psat Survey(EN)], [Psat Score(EN Phone)], [Psat Survey(EN Phone)], [Psat Score(EN NonPhone)], [Psat Survey(EN NonPhone)]
+        [Psat_survey(UB)], [Psat_Score(UB)], [Psat Score(EN)], [Psat Survey(EN)], [Psat Score(EN Phone)], [Psat Survey(EN Phone)], [Psat Score(EN NonPhone)], 
+        [Psat Survey(EN NonPhone)], [Production_Start_Date]
     )
     SELECT  -- Get Data from final CTE (EEAAO_RAW2)
         [YEAR], [MONTH], [Date], [Week_num], [Week_day], [DPE_ID], [DPE_Name], [OM_ID], [OM_Name], 
@@ -1476,7 +1479,8 @@ BEGIN
 		[ScheduleHours(H)], [IO_Standard(H)], [IO_Standard_ExcluBreak(H)], [SchedLeave(H)], [SchedUPL(H)], [Site],
         [Csat Score(VI-CSG Phone)], [Csat Survey(VI-CSG Phone)], [Csat Score(VI-CSG NonPhone)], [Csat Survey(VI-CSG NonPhone)], 
         [Psat_survey_VIPhone], [Psat_Score_VIPhone], [Psat_survey_VINonPhone], [Psat_Score_VINonPhone], 
-        [Psat_survey(UB)], [Psat_Score(UB)], [Psat Score(EN)], [Psat Survey(EN)], [Psat Score(EN Phone)], [Psat Survey(EN Phone)], [Psat Score(EN NonPhone)], [Psat Survey(EN NonPhone)]
+        [Psat_survey(UB)], [Psat_Score(UB)], [Psat Score(EN)], [Psat Survey(EN)], [Psat Score(EN Phone)], [Psat Survey(EN Phone)], [Psat Score(EN NonPhone)], 
+        [Psat Survey(EN NonPhone)], [Production_Start_Date]
     FROM EEAAO_RAW2; 
     RAISERROR('Data insertion into BCOM.EEAAO completed.', 0, 1) WITH NOWAIT;
     PRINT 'Fetching top 5 rows from BCOM.EEAAO as sample data...';

@@ -505,6 +505,8 @@ CREATE TABLE BCOM.EEAAO (
 );
 
 Select Top 10 * From BCOM.EEAAO
+Alter table BCOM.EEAAO
+ADD [Production_Start_Date] DATE NULL
 ---------------------------------------------------------
 
 /*BCOM.EPS*/
@@ -1251,6 +1253,7 @@ CREATE TABLE BCOM.Schedule (
 [Booking Email] VARCHAR(150) NULL, 
 [CUIC Name] VARCHAR(50) NULL, 
 [PST_Start_Date] DATE NULL, 
+[Production_Start_Date] DATE NULL, 
 [Date] DATE NULL, 
 [Tenure] VARCHAR(50) NULL, 
 [Tenure days] VARCHAR(50) NULL, 
@@ -1268,6 +1271,8 @@ Schedule_ID INT IDENTITY(1,1) PRIMARY KEY,
 );
 
 Select Top 10 * From BCOM.Schedule
+Alter table BCOM.Schedule
+ADD [Production_Start_Date] DATE NULL
 ---------------------------------------------------------
 
 /*BCOM.CPI_Gato*/

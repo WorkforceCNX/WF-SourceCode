@@ -73,7 +73,7 @@ SELECT
 ROSTER_RAW2.[Shift], ROSTER_RAW2.[Shift_type], ROSTER_RAW2.[Original_Shift], ROSTER_RAW2.[LOB], ROSTER_RAW2.[week_shift], ROSTER_RAW2.[week_off], 
 ROSTER_RAW2.[team_leader] AS [TL_ID], TL_RAW.[TL_Name], ROSTER_RAW2.[OM] AS [OM_ID], OM_RAW.[OM_Name], ROSTER_RAW2.[DPE] AS [DPE_ID], DPE_RAW.[DPE_Name],
 COALESCE(ROSTER_RAW2.[Emp ID], TRANSFER_RAW.[EID], TERMINATION_RAW.[EMPLOYEE_ID], RESIGNATION_RAW.[Employee ID]) AS [Emp ID], Staff_RAW.[Full name] AS [Emp_Name], 
-Staff_RAW.[Wave #] AS [Wave], Staff_RAW.[Booking Login ID], Staff_RAW.[TED Name], Staff_RAW.[cnx_email], Staff_RAW.[Booking Email], Staff_RAW.[CUIC Name], Staff_RAW.[PST_Start_Date],
+Staff_RAW.[Wave #] AS [Wave], Staff_RAW.[Booking Login ID], Staff_RAW.[TED Name], Staff_RAW.[cnx_email], Staff_RAW.[Booking Email], Staff_RAW.[CUIC Name], Staff_RAW.[PST_Start_Date], Staff_RAW.[Production_Start_Date],
 COALESCE(ROSTER_RAW2.[Date], TRANSFER_RAW.[LWD], TERMINATION_RAW.[LWD], RESIGNATION_RAW.[Proposed Termination Date]) AS [Date],
 CASE 
     WHEN DATEDIFF(day, Staff_RAW.[PST_Start_Date], COALESCE(ROSTER_RAW2.[Date], TRANSFER_RAW.[LWD], TERMINATION_RAW.[LWD], RESIGNATION_RAW.[Proposed Termination Date])) >= 90 THEN 'TN'
@@ -153,18 +153,19 @@ SELECT
 /*19*/ ROSTER_RAW3.[Booking Email], 
 /*20*/ ROSTER_RAW3.[CUIC Name], 
 /*21*/ ROSTER_RAW3.[PST_Start_Date], 
-/*22*/ ROSTER_RAW3.[Date], 
-/*23*/ ROSTER_RAW3.[Tenure], 
-/*24*/ ROSTER_RAW3.[Tenure days], 
-/*25*/ ROSTER_RAW3.[Week_num], 
-/*26*/ ROSTER_RAW3.[Shift_definition], 
-/*27*/ ROSTER_RAW3.[YEAR], 
-/*28*/ ROSTER_RAW3.[MONTH], 
-/*29*/ ROSTER_RAW3.[Week_day], 
-/*30*/ ROSTER_RAW3.[Termination/Transfer], 
-/*31*/ ROSTER_RAW3.[LOB Group], 
-/*32*/ ROSTER_RAW3.[ScheduleSeconds(s)], 
-/*33*/ ROSTER_RAW3.[Work Type],
-/*34*/ ROSTER_RAW3.[Site]
+/*22*/ ROSTER_RAW3.[Production_Start_Date],
+/*23*/ ROSTER_RAW3.[Date], 
+/*24*/ ROSTER_RAW3.[Tenure], 
+/*25*/ ROSTER_RAW3.[Tenure days], 
+/*26*/ ROSTER_RAW3.[Week_num], 
+/*27*/ ROSTER_RAW3.[Shift_definition], 
+/*28*/ ROSTER_RAW3.[YEAR], 
+/*29*/ ROSTER_RAW3.[MONTH], 
+/*30*/ ROSTER_RAW3.[Week_day], 
+/*31*/ ROSTER_RAW3.[Termination/Transfer], 
+/*32*/ ROSTER_RAW3.[LOB Group], 
+/*33*/ ROSTER_RAW3.[ScheduleSeconds(s)], 
+/*34*/ ROSTER_RAW3.[Work Type],
+/*35*/ ROSTER_RAW3.[Site]
 FROM ROSTER_RAW3
 ORDER BY ROSTER_RAW3.[Emp ID], ROSTER_RAW3.[Date] DESC;

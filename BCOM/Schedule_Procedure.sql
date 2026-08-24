@@ -88,7 +88,7 @@ BEGIN
 	ROSTER_RAW2.[Shift], ROSTER_RAW2.[Shift_type], ROSTER_RAW2.[Original_Shift], ROSTER_RAW2.[LOB], ROSTER_RAW2.[week_shift], ROSTER_RAW2.[week_off], 
 	ROSTER_RAW2.[team_leader] AS [TL_ID], TL_RAW.[TL_Name], ROSTER_RAW2.[OM] AS [OM_ID], OM_RAW.[OM_Name], ROSTER_RAW2.[DPE] AS [DPE_ID], DPE_RAW.[DPE_Name],
 	COALESCE(ROSTER_RAW2.[Emp ID], TRANSFER_RAW.[EID], TERMINATION_RAW.[EMPLOYEE_ID], RESIGNATION_RAW.[Employee ID]) AS [Emp ID], Staff_RAW.[Full name] AS [Emp_Name], 
-	Staff_RAW.[Wave #] AS [Wave], Staff_RAW.[Booking Login ID], Staff_RAW.[TED Name], Staff_RAW.[cnx_email], Staff_RAW.[Booking Email], Staff_RAW.[CUIC Name], Staff_RAW.[PST_Start_Date],
+	Staff_RAW.[Wave #] AS [Wave], Staff_RAW.[Booking Login ID], Staff_RAW.[TED Name], Staff_RAW.[cnx_email], Staff_RAW.[Booking Email], Staff_RAW.[CUIC Name], Staff_RAW.[PST_Start_Date], Staff_RAW.[Production_Start_Date],
 	COALESCE(ROSTER_RAW2.[Date], TRANSFER_RAW.[LWD], TERMINATION_RAW.[LWD], RESIGNATION_RAW.[Proposed Termination Date]) AS [Date],
 	CASE 
 		WHEN DATEDIFF(day, Staff_RAW.[PST_Start_Date], COALESCE(ROSTER_RAW2.[Date], TRANSFER_RAW.[LWD], TERMINATION_RAW.[LWD], RESIGNATION_RAW.[Proposed Termination Date])) >= 90 THEN 'TN'
@@ -155,11 +155,11 @@ BEGIN
 */
     INSERT INTO BCOM.Schedule (  -- Insert data to BCOM.Schedule 
 		[Shift], [Shift_type], [Original_Shift], [LOB], [week_shift], [week_off], [TL_ID], [TL_Name], [OM_ID], [OM_Name], [DPE_ID], [DPE_Name], [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], 
-		[Booking Email], [CUIC Name], [PST_Start_Date], [Date], [Tenure], [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type], [Site]
+		[Booking Email], [CUIC Name], [PST_Start_Date], [Production_Start_Date], [Date], [Tenure], [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type], [Site]
     )
     SELECT  -- Get Data from final CTE (ROSTER_RAW3)
 		[Shift], [Shift_type], [Original_Shift], [LOB], [week_shift], [week_off], [TL_ID], [TL_Name], [OM_ID], [OM_Name], [DPE_ID], [DPE_Name], [Emp ID], [Emp_Name], [Wave], [Booking Login ID], [TED Name], [cnx_email], 
-		[Booking Email], [CUIC Name], [PST_Start_Date], [Date], [Tenure], [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type], [Site]
+		[Booking Email], [CUIC Name], [PST_Start_Date], [Production_Start_Date], [Date], [Tenure], [Tenure days], [Week_num], [Shift_definition], [YEAR], [MONTH], [Week_day], [Termination/Transfer], [LOB Group], [ScheduleSeconds(s)], [Work Type], [Site]
     FROM ROSTER_RAW3; 
     RAISERROR('Data insertion into BCOM.Schedule completed.', 0, 1) WITH NOWAIT;
     PRINT 'Fetching top 5 rows from BCOM.Schedule as sample data...';
