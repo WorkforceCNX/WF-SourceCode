@@ -720,70 +720,6 @@ PSAT_ID INT IDENTITY(1,1) PRIMARY KEY
 
 Select Top 10 * From BCOM.PSAT
 
-[Agent Comment Score]
-[PSAT-R Score]
-[Comment]
-[Subtopic]
-[Booking Product Type]
-[Channel to Report]
-[Ticket ID]
-[Reservation ID]
-[Team Lead Name]
-[CSM Name]
-[Site Lead Name]
-[Vendor]
-[Office Region]
-[Agent Username]
-[Team Lead Username]
-[CSM Username]
-[Site Lead Username]
-[CRM]
-[Customer Country]
-[Payments by Booking]
-[Property Country]
-[Property Type]
-[Site Name]
-[Site Code]
-[Duration (in seconds)]
-[Recorded Date (+00:00 GMT)]
-[Home or Core]
-[Staff ID]
-[Booking Region]
-[Booker Region]
-[Answered Datetime (+00:00 GMT)]
-[Star Rating]
-[Ease of Resolve Score]
-[Property Region]
-[Property Segment]
-[Is Managed]
-[Is Connected Partner]
-[Payout Method]
-[Payment Segment]
-[Payout Frequency]
-[Is High Value Property]
-[Partner Age]
-[Property Service Level]
-[First Open Bookable Date (+00:00 GMT)]
-[Is BFHS Registered]
-[Legal Entity ID]
-[Know Your Partner Status]
-[Communication Direction]
-[Was Resolved]
-[Property Name]
-[Property Name (English)]
-[Property City]
-[Property City (English]
-[Contractor Name]
-[Current Status]
-[Is Active]
-[Agent Start Date (+00:00 GMT)]
-[_cachedDate (+00:00 GMT)]
-[_recordId]
-[_recordedDate (+00:00 GMT)]
-[_sourceId]
-[_sourceMapId]
-[_sourceType]
-
 ---------------------------------------------------------
 
 /*BCOM.Quality*/
@@ -1403,3 +1339,164 @@ CREATE TABLE BCOM.JKT_Staff (
 
 Select Top 10 * From BCOM.JKT_Staff
 ---------------------------------------------------------
+
+/*BCOM.CSAT_Comp2*/
+CREATE TABLE BCOM.CSAT_Comp2 (
+[FileName] VARCHAR(50) NULL,
+ModifiedDate DATETIME NULL,
+[Survey Metadata - Start Date (+00:00 GMT)] DATETIME NULL,
+[Survey Metadata - End Date (+00:00 GMT)] DATETIME NULL,
+[Survey Metadata - Response Type] VARCHAR(50) NULL,
+[Survey Metadata - IP Address] VARCHAR(50) NULL,
+[Survey Metadata - Progress] VARCHAR(50) NULL,
+[Survey Metadata - Duration (in seconds)] VARCHAR(50) NULL,
+[Survey Metadata - Finished] VARCHAR(10) NULL,
+[Survey Metadata - Recorded Date (+00:00 GMT)] DATETIME NULL,
+[Contact Fields - Recipient Last Name] VARCHAR(50) NULL,
+[Contact Fields - Recipient First Name] VARCHAR(50) NULL,
+[Contact Fields - Recipient Email] VARCHAR(50) NULL,
+[Contact Fields - External Reference] VARCHAR(50) NULL,
+[Survey Metadata - Location Latitude] VARCHAR(50) NULL,
+[Survey Metadata - Location Longitude] VARCHAR(50) NULL,
+[Contact Fields - Distribution Channel] VARCHAR(50) NULL,
+[Survey Metadata - User Language] VARCHAR(50) NULL,
+[Embedded Data - emailed_date (+00:00 GMT)] DATETIME NULL,
+[Embedded Data - language] VARCHAR(50) NULL,
+[Embedded Data - csat_score] TINYINT NULL,
+[Embedded Data - survey_type] VARCHAR(50) NULL,
+[Embedded Data - subtopic] VARCHAR(100) NULL,
+[Embedded Data - topic] VARCHAR(100) NULL,
+[Embedded Data - is_human_handled] VARCHAR(50) NULL,
+[Embedded Data - property_type] VARCHAR(50) NULL,
+[Embedded Data - vendor] VARCHAR(20) NULL,
+[Embedded Data - sitecode] VARCHAR(50) NULL,
+[Embedded Data - sitename] VARCHAR(100) NULL,
+[Embedded Data - booking_product_type] VARCHAR(20) NULL,
+[Embedded Data - channel_to_report] VARCHAR(20) NULL,
+[Embedded Data - home_or_core] VARCHAR(10) NULL,
+[Embedded Data - booking_payments] TINYINT NULL,
+[Embedded Data - genius_level] TINYINT NULL,
+[Embedded Data - hvc_status] VARCHAR(20) NULL,
+[Embedded Data - booking_survey_response_id] VARCHAR(20) NULL,
+[Embedded Data - reservation_id] VARCHAR(20) NULL,
+[Embedded Data - booker_country_name] VARCHAR(50) NULL,
+[Embedded Data - booking_region] VARCHAR(20) NULL,
+[Embedded Data - property_country] VARCHAR(50) NULL,
+[Embedded Data - booker_region] VARCHAR(10) NULL,
+[Embedded Data - office_region] VARCHAR(10) NULL,
+[Embedded Data - crm] VARCHAR(10) NULL,
+[Embedded Data - star_rating] FLOAT NULL,
+[Embedded Data - ticket_id] VARCHAR(20) NULL,
+[Embedded Data - property_id] VARCHAR(20) NULL,
+[Embedded Data - reindex] VARCHAR(50) NULL,
+[Embedded Data - comment] VARCHAR(50) NULL,
+[Embedded Data - manager_name] VARCHAR(50) NULL,
+[Embedded Data - siteleader_username] VARCHAR(50) NULL,
+[Embedded Data - csm_username] VARCHAR(50) NULL,
+[Embedded Data - csm_name] VARCHAR(50) NULL,
+[Embedded Data - answered_datetime] DATETIME NULL,
+[Embedded Data - agent_name] VARCHAR(50) NULL,
+[Embedded Data - agent_username] VARCHAR(50) NULL,
+[Embedded Data - manager_username] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Parent Topics] VARCHAR(50) NULL,
+[Embedded Data - last_staff_id] VARCHAR(50) NULL,
+[Embedded Data - siteleader_name] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Sentiment] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Sentiment Score] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Effort] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Sentiment Polarity] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Topics] VARCHAR(50) NULL,
+[Embedded Data - comment_EN] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Emotion] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Actionability] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Effort Numeric] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Emotion Intensity] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Topic Sentiment Label] VARCHAR(50) NULL,
+[Embedded Data - comment EN - Topic Sentiment Score] VARCHAR(50) NULL,
+[Site Name] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Topics] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Parent Topics] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Sentiment] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Sentiment Score] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Sentiment Polarity] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Topic Sentiment Label] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Topic Sentiment Score] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Actionability] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Effort] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Effort Numeric] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Emotion] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Emotion Intensity] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Topic Hierarchy Level 1] VARCHAR(50) NULL,
+[Embedded Data - comment_EN - Topic Hierarchy Level 2] VARCHAR(50) NULL,
+[Channel] VARCHAR(20) NULL,
+[_cachedDate (+00:00 GMT)] DATETIME NULL,
+[_recordId] VARCHAR(50) NULL,
+[_recordedDate (+00:00 GMT)] DATETIME NULL,
+[_sourceId] VARCHAR(50) NULL,
+[_sourceMapId] VARCHAR(50) NULL,
+[_sourceType] VARCHAR(10) NULL,
+[CSAT_Comp2_ID] INT IDENTITY(1,1) PRIMARY KEY
+);
+
+Select Top 10 * From BCOM.CSAT_Comp2
+DROP TABLE BCOM.CSAT_Comp2
+---------------------------------------------------------
+
+/*BCOM.KUL_ROSTER*/
+CREATE TABLE BCOM.KUL_ROSTER (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Emp ID] VARCHAR(50) NULL,
+[Name] NVARCHAR(50) NULL,
+[Attribute] DATE NULL,
+[Value] VARCHAR(50) NULL,
+[LOB] VARCHAR(50) NULL,
+[team_leader] VARCHAR(50) NULL,
+[week_shift] VARCHAR(50) NULL,
+[week_off] VARCHAR(50) NULL,
+[OM] VARCHAR(50) NULL,
+[DPE] VARCHAR(50) NULL,
+[Work Type] VARCHAR(50) NOT NULL, --🚫
+[QA] NVARCHAR(200) NULL,
+ROSTER_ID INT IDENTITY(1,1) PRIMARY KEY
+);
+
+Select Top 10 * From BCOM.KUL_ROSTER
+---------------------------------------------------------
+
+/*BCOM.KUL_Staff*/
+CREATE TABLE BCOM.KUL_Staff (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Employee_ID] VARCHAR(50) NOT NULL UNIQUE, --🚫
+[GEO] VARCHAR(50) NULL,
+[Site_ID] VARCHAR(50) NULL,
+[Employee_Last_Name] NVARCHAR(50) NULL,
+[Employee_First_Name] NVARCHAR(50) NULL,
+[Status] VARCHAR(50) NULL,
+[Wave #] VARCHAR(50) NULL,
+[Role] VARCHAR(50) NULL,
+[Booking Login ID] VARCHAR(50) NULL,
+[Language Start Date] DATE NULL,
+[TED Name] VARCHAR(50) NULL,
+[CUIC Name] VARCHAR(50) NULL,
+[EnterpriseName] VARCHAR(100) NULL,
+[Hire_Date] DATE NULL,
+[PST_Start_Date] DATE NULL,
+[Production_Start_Date] DATE NULL,
+[LWD] DATE NULL,
+[Termination_Date] DATE NULL,
+[Designation] VARCHAR(50) NULL,
+[cnx_email] VARCHAR(100) NULL,
+[Booking Email] VARCHAR(100) NULL,
+[WAH Category] VARCHAR(50) NULL,
+[Full name] NVARCHAR(100) NULL,
+[IEX] VARCHAR(50) NULL,
+[serial_number] VARCHAR(50) NULL,
+[BKN_ID] VARCHAR(50) NULL,
+[Extension Number] VARCHAR(50) NULL,
+[Gender] VARCHAR(50) NULL,
+[Staff_ID] INT IDENTITY(1,1) PRIMARY KEY
+);
+
+Select Top 10 * From BCOM.KUL_Staff

@@ -14,6 +14,8 @@ BEGIN
 ----------------------------------------------------------------------------------------------------------------------------------
 */
 
+
+
     WITH
     -- Create GLB.OT_RAMCO 1 (RAW)
     OTRAMCO_RAW AS (  --Setup OTRamco
@@ -115,22 +117,30 @@ BEGIN
     SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.Staff 
     UniON ALL
     SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.JKT_Staff
+    UniON ALL
+    SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.KUL_Staff
     ),
     -- Create TL,OM,DPE 1 (RAW)
     TL_RAW AS (
     SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.Staff
     UniON ALL
     SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.JKT_Staff
+    UniON ALL
+    SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.KUL_Staff
     ),
     OM_RAW AS (
     SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.Staff
     UniON ALL
     SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.JKT_Staff
+    UniON ALL
+    SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.KUL_Staff
     ),
     DPE_RAW AS (
     SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.Staff
     UniON ALL
     SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.JKT_Staff
+    UniON ALL
+    SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.KUL_Staff
     ),
     -- Create BCOM.CPI_PEGA 1 (RAW)
     CPI_PEGA_RAW AS ( 
@@ -1041,7 +1051,7 @@ BEGIN
     CASE WHEN ROSTER_RAW.[Shift] IN ('UPL') THEN 7.50 WHEN ROSTER_RAW.[Shift] IN ('HSL') THEN 3.75 ELSE 0 END AS [SchedUPL(H)],
     ROSTER_RAW.[Site], CSAT_CMB_RAW2.[Csat Score(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG Phone)], CSAT_CMB_RAW2.[Csat Score(VI-CSG NonPhone)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG NonPhone)], 
     CSAT_CMB_RAW2.[Psat_survey_VIPhone], CSAT_CMB_RAW2.[Psat_Score_VIPhone], CSAT_CMB_RAW2.[Psat_survey_VINonPhone], CSAT_CMB_RAW2.[Psat_Score_VINonPhone], CSAT_CMB_RAW2.[Psat_survey(UB)], CSAT_CMB_RAW2.[Psat_Score(UB)], 
-    CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)], 
+    CSAT_CMB_RAW2.[Psat Score(EN)], CSAT_CMB_RAW2.[Psat Survey(EN)], CSAT_CMB_RAW2.[Psat Score(EN Phone)], CSAT_CMB_RAW2.[Psat Survey(EN Phone)], CSAT_CMB_RAW2.[Psat Score(EN NonPhone)], CSAT_CMB_RAW2.[Psat Survey(EN NonPhone)],
     ROSTER_RAW.[Production_Start_Date]
     FROM ROSTER_RAW
     LEFT JOIN PremHday_RAW ON PremHday_RAW.[Date] = ROSTER_RAW.[Date]
@@ -1358,6 +1368,8 @@ BEGIN
     /*285 - ROSTER_RAW*/ EEAAO_RAW.[Production_Start_Date]
     FROM EEAAO_RAW
     )
+
+
 
 /*                                                           
 ----------------------------------------------------------------------------------------------------------------------------------

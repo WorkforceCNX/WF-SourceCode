@@ -354,7 +354,7 @@ Sum( Case
 When [Scheduled Activity] In ('Training','Training Q','Coaching 1:1','Team Meeting','Training U','Training N','Coaching 1:1 Offline') 
 Then [Length]*24 Else 0 End) As [Projected Offline],
 Sum( Case
-When [Scheduled Activity] In ('Email 1','Open Time') 
+When [Scheduled Activity] In ('Email 1','Open Time','Special Task','Project') 
 Then [Length]*24 Else 0 End) As [Projected Email&Opentime]
 From BCOM.WpSummary Group by [Date],[LOB] 
 ),

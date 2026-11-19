@@ -139,9 +139,9 @@ Group by [LOB]+cast([Date] as varchar) Having COUNT(*)>1
 ),
 -- 21. GLB.Resignation
 Resignation_Dump as (
-Select [Employee ID], COUNT(*) as [Count]
+Select [Employee ID],[Status],[Action Date], COUNT(*) as [Count]
 From GLB.Resignation
-Group by [Employee ID] Having COUNT(*)>1
+Group by [Employee ID],[Status],[Action Date] Having COUNT(*)>1
 ),
 -- 22. BCOM.RONA
 RONA_Raw1 as (
@@ -266,6 +266,20 @@ Select [Emp ID]+cast([Date] as varchar) as [Concat], COUNT(*) as [Count]
 From BCOM.EEAAO
 Where [Emp ID]+cast([Date] as varchar) is not Null
 Group by [Emp ID]+cast([Date] as varchar) Having COUNT(*)>1
+),
+-- 39. BCOM.KUL_ROSTER
+KUL_Roster_Raw as (
+Select [Emp ID]+cast([Attribute] as varchar) as [Concat], COUNT(*) as [Count]
+From BCOM.JKT_ROSTER
+Where [Emp ID]+cast([Attribute] as varchar) is not Null
+Group by [Emp ID]+cast([Attribute] as varchar) Having COUNT(*)>1
+),
+-- 40. BCOM.KUL_Staff
+KUL_TEDNAME as (
+Select [TED Name], COUNT(*) as [Count]
+From BCOM.JKT_Staff
+Where [TED Name] is not null
+Group by [TED Name] Having COUNT(*)>1
 )
 ------------------------[CheckDup]Process------------------------
 
@@ -420,3 +434,11 @@ UNION ALL
 ------[📥]--EEAAO
 Select '38' as [No.], Count(*) as [CheckDup], 'EEAAO' as [Table], 'IMPORTANT' as [Note]
 From EEAAO_Raw
+UNION ALL
+------[📥]--KUL_Roster_Raw
+Select '39' as [No.], Count(*) as [CheckDup], 'JKT_Roster Raw' as [Table], 'IMPORTANT' as [Note]
+From KUL_Roster_Raw 
+UNION ALL
+------[📥]--KUL_TED Name
+Select '40' as [No.], Count(*) as [CheckDup], 'JKT_TEDNAME' as [Table], 'IMPORTANT' as [Note]
+From KUL_TEDNAME 

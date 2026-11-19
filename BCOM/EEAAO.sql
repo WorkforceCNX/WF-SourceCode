@@ -99,22 +99,30 @@ Staff_RAW AS (
 SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.Staff 
 UniON ALL
 SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.JKT_Staff
+UniON ALL
+SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.KUL_Staff
 ),
 -- Create TL,OM,DPE 1 (RAW)
 TL_RAW AS (
 SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.Staff
 UniON ALL
 SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.JKT_Staff
+UniON ALL
+SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.KUL_Staff
 ),
 OM_RAW AS (
 SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.Staff
 UniON ALL
 SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.JKT_Staff
+UniON ALL
+SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.KUL_Staff
 ),
 DPE_RAW AS (
 SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.Staff
 UniON ALL
 SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.JKT_Staff
+UniON ALL
+SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.KUL_Staff
 ),
 -- Create BCOM.CPI_PEGA 1 (RAW)
 CPI_PEGA_RAW AS ( 

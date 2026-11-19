@@ -19,36 +19,46 @@ BEGIN
 	SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.Staff
 	Union All
 	SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.JKT_Staff
+	Union All
+	SELECT [Employee_ID], [Wave #], [Role], [Booking Login ID], [Language Start Date], [TED Name], [CUIC Name], [EnterpriseName], [Hire_Date], [PST_Start_Date], [Production_Start_Date], [Designation], [cnx_email], [Booking Email], [Full name], [IEX], [serial_number], [BKN_ID], [Extension Number] FROM BCOM.KUL_Staff
 	),
 	-- Create TL,OM,DPE
 	TL_RAW AS (
 	SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.Staff
 	Union All
 	SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.JKT_Staff
+	Union All
+	SELECT [Employee_ID],[TED Name] AS [TL_Name] FROM BCOM.KUL_Staff
 	),
 	OM_RAW AS (
 	SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.Staff
 	Union All
 	SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.JKT_Staff
+	Union All
+	SELECT [Employee_ID],[TED Name] AS [OM_Name] FROM BCOM.KUL_Staff
 	),
 	DPE_RAW AS (
 	SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.Staff
 	Union All
 	SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.JKT_Staff
+	Union All
+	SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.KUL_Staff
 	),
 	-- Create GLB.Termination
-	TERMINATION_RAW AS ( SELECT [EMPLOYEE_ID], [LWD], [Termination Reason] FROM GLB.Termination WHERE [Client Name ( Process )] = 'Bookingcom' And [JOB_ROLE] = 'Agent' And [COUNTRY] = 'Vietnam' And [LWD] >= '2023-01-01' ),
+	TERMINATION_RAW AS ( SELECT [EMPLOYEE_ID], [LWD], [Termination Reason] FROM GLB.Termination WHERE [Client Name ( Process )] = 'Bookingcom' And [JOB_ROLE] = 'Agent' And [COUNTRY] = 'Vietnam' And [LWD] >= '2025-01-01' ),
 	-- Create GLB.Resignation
-	RESIGNATION_RAW AS ( SELECT [Employee ID], [Proposed Termination Date], [Resignation Primary Reason] FROM GLB.Resignation WHERE [MSA Client] = 'Bookingcom' And [Job Family] = 'Contact Center' And [Country] = 'Vietnam' And [Proposed Termination Date] >= '2023-01-01' ),
+	RESIGNATION_RAW AS ( SELECT [Employee ID], [Proposed Termination Date], [Resignation Primary Reason] FROM GLB.Resignation WHERE [MSA Client] = 'Bookingcom' And [Job Family] = 'Contact Center' And [Country] = 'Vietnam' And [Proposed Termination Date] >= '2025-01-01' ),
 	-- Create BCOM.LTTransfers
-	TRANSFER_RAW AS ( SELECT [EID], [LWD], [Remarks] FROM BCOM.LTTransfers WHERE [LWD] >= '2023-01-01' ),
+	TRANSFER_RAW AS ( SELECT [EID], [LWD], [Remarks] FROM BCOM.LTTransfers WHERE [LWD] >= '2025-01-01' ),
 	-- Create GLB.RAMCO
 	RAMCO_RAW AS ( SELECT [EID], [Date], [Code] AS [Ramco_Code], CASE WHEN [Code] in ('PH','PO','PR','PI','POWH','HAL','HLWP','HSL') THEN 'WORK' WHEN [Code] IS NULL THEN NULL ELSE 'OFF' END AS [Ramco_Define] FROM GLB.RAMCO ),
 	-- Create BCOM.ROSTER
 	ROSTER_RAW AS ( 
-	SELECT [Emp ID], [Attribute], [Value], [LOB], [team_leader], [week_shift], [week_off], [OM], [DPE], [Work Type], 'HCM' AS [Site] FROM BCOM.ROSTER WHERE [Attribute] >= '2023-01-01' 
+	SELECT [Emp ID], [Attribute], [Value], [LOB], [team_leader], [week_shift], [week_off], [OM], [DPE], [Work Type], 'HCM' AS [Site] FROM BCOM.ROSTER WHERE [Attribute] >= '2024-01-01' 
 	Union All
 	SELECT [Emp ID], [Attribute], [Value], [LOB], [team_leader], [week_shift], [week_off], [OM], [DPE], [Work Type], 'JKT' AS [Site] FROM BCOM.JKT_ROSTER WHERE [Attribute] >= '2026-01-01'
+	Union All
+	SELECT [Emp ID], [Attribute], [Value], [LOB], [team_leader], [week_shift], [week_off], [OM], [DPE], [Work Type], 'KUL' AS [Site] FROM BCOM.KUL_ROSTER WHERE [Attribute] >= '2026-01-01'
 	),
 	-- Create BCOM.ROSTER 2 (Add: Shift)
 	ROSTER_RAW2 AS (
