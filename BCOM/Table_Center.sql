@@ -57,10 +57,52 @@ CREATE TABLE BCOM.ConTrack (
 [Reason for cannot make OB call to Guest] VARCHAR(MAX) NULL,
 [Is it possible to make Outbound call to Guest? ] VARCHAR(MAX) NULL,
 [Language] VARCHAR(MAX) NULL,
+[Approved by (TL/SENIOR)] VARCHAR(MAX) NULL,
+[Request Information] VARCHAR(MAX) NULL,
+[Report Unknown Charge] VARCHAR(MAX) NULL,
+[Resolve Booking Disruption] VARCHAR(MAX) NULL,
+[Manage Booking] VARCHAR(MAX) NULL,
+[Refund Traveller - PbB] VARCHAR(MAX) NULL,
+[Report Service Issue] VARCHAR(MAX) NULL,
+[Report Incorrect No Show] VARCHAR(MAX) NULL,
+[Claim We Price Match] VARCHAR(MAX) NULL,
+[Force Majeure] VARCHAR(MAX) NULL,
+[Special Request] VARCHAR(MAX) NULL,
+[Subtopics] VARCHAR(MAX) NULL,
+[Call out to Guest or Partner] VARCHAR(MAX) NULL,
+[Reason for cannot make OB call to Partner] VARCHAR(MAX) NULL,
+[Call Time (HH:MM)] VARCHAR(MAX) NULL,
+[Guest Country] VARCHAR(MAX) NULL,
+[Partner Country] VARCHAR(MAX) NULL,
+[Complete call?] VARCHAR(MAX) NULL,
+[Extra Messages sent to Guest or Partner] VARCHAR(MAX) NULL,
 ConTrack_ID INT IDENTITY(1,1) PRIMARY KEY
 );
 
 Select Top 10 * From BCOM.ConTrack
+Alter table BCOM.ConTrack
+add
+	[Approved by (TL/SENIOR)] VARCHAR(MAX) NULL,
+	[Request Information] VARCHAR(MAX) NULL,
+	[Report Unknown Charge] VARCHAR(MAX) NULL,
+	[Resolve Booking Disruption] VARCHAR(MAX) NULL,
+	[Manage Booking] VARCHAR(MAX) NULL,
+	[Refund Traveller - PbB] VARCHAR(MAX) NULL,
+	[Report Service Issue] VARCHAR(MAX) NULL,
+	[Report Incorrect No Show] VARCHAR(MAX) NULL,
+	[Claim We Price Match] VARCHAR(MAX) NULL,
+	[Force Majeure] VARCHAR(MAX) NULL,
+	[Special Request] VARCHAR(MAX) NULL,
+	[Subtopics] VARCHAR(MAX) NULL,
+	[Call out to Guest or Partner] VARCHAR(MAX) NULL,
+	[Reason for cannot make OB call to Partner] VARCHAR(MAX) NULL,
+	[Call Time (HH:MM)] VARCHAR(MAX) NULL,
+	[Guest Country] VARCHAR(MAX) NULL,
+	[Partner Country] VARCHAR(MAX) NULL,
+	[Complete call?] VARCHAR(MAX) NULL,
+	[Extra Messages sent to Guest or Partner] VARCHAR(MAX) NULL;
+ 
+
 ---------------------------------------------------------
 
 /*BCOM.CPI*/
@@ -276,37 +318,6 @@ CREATE TABLE BCOM.EEAAO (
 [LoggedInBeforeShift] INT NULL,
 [LowPerf] INT NULL,
 [ExceptionReq(s)] float(53) NULL,
-[Total_Cases] INT NULL,
-[Total_#TED] INT NULL,
-[#TED_phone] INT NULL,
-[#TED_outbound_phone_call] INT NULL,
-[#TED_email] INT NULL,
-[#TED_Undefined] INT NULL,
-[#TED_messaging] INT NULL,
-[#TED_chat] INT NULL,
-[#TED_research] INT NULL,
-[Phone_#TED] INT NULL,
-[NonPhone_#TED] INT NULL,
-[Total_#PEGA] INT NULL,
-[#PEGA_email] INT NULL,
-[#PEGA_Undefined] INT NULL,
-[#PEGA_messaging] INT NULL,
-[#PEGA_phone] INT NULL,
-[#PEGA_chat] INT NULL,
-[#PEGA_outbound_phone_call] INT NULL,
-[#PEGA_research] INT NULL,
-[Phone_#PEGA] INT NULL,
-[NonPhone_#PEGA] INT NULL,
-[Total_#Swiveled] INT NULL,
-[#Swiveled_email] INT NULL,
-[#Swiveled_Undefined] INT NULL,
-[#Swiveled_messaging] INT NULL,
-[#Swiveled_phone] INT NULL,
-[#Swiveled_chat] INT NULL,
-[#Swiveled_outbound_phone_call] INT NULL,
-[#Swiveled_research] INT NULL,
-[Phone_#Swiveled] INT NULL,
-[NonPhone_#Swiveled] INT NULL,
 [#RONA] INT NULL,
 [AgentAvailTime(s)] float(53) NULL,
 [CUICLoggedTime(s)] float(53) NULL,
@@ -319,7 +330,6 @@ CREATE TABLE BCOM.EEAAO (
 [Delivery(s)] INT NULL,
 [Night_Delivery(s)] INT NULL,
 [Day_Delivery(s)] INT NULL,
-[Handling_Time(s)] float(53) NULL,
 [Total_IB(s)] float(53) NULL,
 [Overall_AHT_Time] float(53) NULL,
 [Overall_AHT_Count] float(53) NULL,
@@ -484,7 +494,6 @@ CREATE TABLE BCOM.EEAAO (
 [IO_Standard_ExcluBreak(H)] INT NULL,
 [SchedLeave(H)] INT NULL,
 [SchedUPL(H)] INT NULL,
-[EEAAO_ID] INT IDENTITY(1,1) PRIMARY KEY,
 [Site] VARCHAR(50) NULL,
 [Csat Score(VI-CSG Phone)] float(53) NULL, 
 [Csat Survey(VI-CSG Phone)] float(53) NULL, 
@@ -501,12 +510,27 @@ CREATE TABLE BCOM.EEAAO (
 [Psat Score(EN Phone)] float(53) NULL, 
 [Psat Survey(EN Phone)] float(53) NULL, 
 [Psat Score(EN NonPhone)] float(53) NULL, 
-[Psat Survey(EN NonPhone)] float(53) NULL
+[Psat Survey(EN NonPhone)] float(53) NULL,
+[Production_Start_Date] DATE NULL,
+[On_Contact_Time(s)] float(53) NULL,
+[Night_On_Contact_Time(s)] float(53) NULL,
+[Day_On_Contact_Time(s)] float(53) NULL,
+[LC_Count] float(53) NULL,
+[LC_Handling(s)] float(53) NULL,
+[LC_ACW(s)] float(53) NULL,
+[LC_Hold(s)] float(53) NULL,
+[LC_Talk(s)] float(53) NULL,
+[LC_CSAT] float(53) NULL,
+[LC_Survey] float(53) NULL,
+[EEAAO_ID] INT IDENTITY(1,1) PRIMARY KEY
 );
 
 Select Top 10 * From BCOM.EEAAO
 Alter table BCOM.EEAAO
-ADD [Production_Start_Date] DATE NULL
+add
+	[LC_CSAT] float(53) NULL,
+	[LC_Survey] float(53) NULL;
+DROP TABLE IF EXISTS BCOM.EEAAO
 ---------------------------------------------------------
 
 /*BCOM.EPS*/
@@ -521,7 +545,7 @@ CREATE TABLE BCOM.EPS (
 [Session Logout] datetime NULL,
 [Session Time] varchar(50) NULL,
 [BPE Code] varchar(50) NULL,
-[Total Time] INT NULL,
+[Total Time] float(53) NULL,
 [SessionLogin_VN] datetime NULL,
 [SessionLogout_VN] datetime NULL,
 [NightTime] INT NULL,
@@ -532,6 +556,8 @@ EPS_ID INT IDENTITY(1,1) PRIMARY KEY
 );
 
 Select Top 10 * From BCOM.EPS
+Alter table BCOM.EPS
+Alter column [Total Time] float(53) NULL
 ---------------------------------------------------------
 
 /*BCOM.ExceptionReq*/

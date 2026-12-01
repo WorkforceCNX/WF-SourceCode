@@ -124,27 +124,6 @@ SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.JKT_Staff
 UniON ALL
 SELECT [Employee_ID],[TED Name] AS [DPE_Name] FROM BCOM.KUL_Staff
 ),
--- Create BCOM.CPI_PEGA 1 (RAW)
-CPI_PEGA_RAW AS ( 
-SELECT 
-[Staff Name], [Operator Def], [Service Case Type New], [Channel Def], [Lang Def], [Reason For No Service Case], 
-[Topic Def New], [Subtopics], [Case Id], [Reservation Id Def], [Day of Date] AS [Date], [# Swivels], [Count of ServiceCase or Interaction],
-CASE 
-WHEN [# Swivels] > 0 THEN 'PEGA Swiveled to TED'
-ELSE 'PEGA' END AS [CRM]
-FROM BCOM.CPI_PEGA 
-WHERE [Count of ServiceCase or Interaction] > 0
-),
--- Create BCOM.CPI 1 (RAW)
-CPI_RAW AS ( 
-SELECT 
-BCOM.CPI.[Date], BCOM.CPI.[Staff Name], BCOM.CPI.[Hour Interval Selected], 
-BCOM.CPI.[Channel], BCOM.CPI.[Item Label], BCOM.CPI.[Item ID], BCOM.CPI.['Item ID'], BCOM.CPI.[Time Alert], 
-BCOM.CPI.[Nr. Contacts], 'TED' AS [CRM]
-FROM BCOM.CPI 
-LEFT JOIN CPI_PEGA_RAW ON CPI_PEGA_RAW.[Staff Name] = BCOM.CPI.[Staff Name] AND CPI_PEGA_RAW.[Date] = BCOM.CPI.[Date] AND CPI_PEGA_RAW.[Reservation Id Def] = BCOM.CPI.[Item ID]
-WHERE CPI_PEGA_RAW.[Reservation Id Def] IS NULL
-),
 -- Create BCOM.LogoutCount 1 (RAW)
 LogoutCount_RAW AS (
 SELECT [Aggregation] AS [TED_Name], [TimeDimension] AS [Date], SUM([KPI Value Formatted]) AS [Logout_Count] FROM BCOM.LogoutCount GROUP BY [Aggregation], [TimeDimension]
@@ -242,9 +221,9 @@ SUM(Case When EPS_RAW3.[BPE Code] = 'Personal Time' then EPS_RAW3.[Total Time] e
 SUM(Case When EPS_RAW3.[BPE Code] = 'Personal Time' then EPS_RAW3.[Night_BPE] else Null end) as [Night_Personal_Time(s)],
 SUM(Case When EPS_RAW3.[BPE Code] = 'Personal Time' then EPS_RAW3.[Day_BPE] else Null end) as [Day_Personal_Time(s)],
 /*Set up Picklist - off Phone*/
-SUM(Case When EPS_RAW3.[BPE Code] = 'Picklist - off Phone' then EPS_RAW3.[Total Time] else Null end) as [Picklist_off_Phone(s)],
-SUM(Case When EPS_RAW3.[BPE Code] = 'Picklist - off Phone' then EPS_RAW3.[Night_BPE] else Null end) as [Night_Picklist_off_Phone(s)],
-SUM(Case When EPS_RAW3.[BPE Code] = 'Picklist - off Phone' then EPS_RAW3.[Day_BPE] else Null end) as [Day_Picklist_off_Phone(s)],
+SUM(Case When EPS_RAW3.[BPE Code] In ('Picklist - off Phone', 'Picklist') then EPS_RAW3.[Total Time] else Null end) as [Picklist_off_Phone(s)],
+SUM(Case When EPS_RAW3.[BPE Code] In ('Picklist - off Phone', 'Picklist') then EPS_RAW3.[Night_BPE] else Null end) as [Night_Picklist_off_Phone(s)],
+SUM(Case When EPS_RAW3.[BPE Code] In ('Picklist - off Phone', 'Picklist') then EPS_RAW3.[Day_BPE] else Null end) as [Day_Picklist_off_Phone(s)],
 /*Set up Project*/
 SUM(Case When EPS_RAW3.[BPE Code] = 'Project' then EPS_RAW3.[Total Time] else Null end) as [Project(s)],
 SUM(Case When EPS_RAW3.[BPE Code] = 'Project' then EPS_RAW3.[Night_BPE] else Null end) as [Night_Project(s)],
@@ -276,61 +255,12 @@ SUM(Case When EPS_RAW3.[BPE Code] = 'Unscheduled Picklist' then EPS_RAW3.[Day_BP
 /*Set up Work Council*/
 SUM(Case When EPS_RAW3.[BPE Code] = 'Work Council' then EPS_RAW3.[Total Time] else Null end) as [Work_Council(s)],
 SUM(Case When EPS_RAW3.[BPE Code] = 'Work Council' then EPS_RAW3.[Night_BPE] else Null end) as [Night_Work_Council(s)],
-SUM(Case When EPS_RAW3.[BPE Code] = 'Work Council' then EPS_RAW3.[Day_BPE] else Null end) as [Day_Work_Council(s)]
+SUM(Case When EPS_RAW3.[BPE Code] = 'Work Council' then EPS_RAW3.[Day_BPE] else Null end) as [Day_Work_Council(s)],
+/*Set up On Contact Time*/
+SUM(Case When EPS_RAW3.[BPE Code] = 'On Contact Time' then EPS_RAW3.[Total Time] else Null end) as [On_Contact_Time(s)],
+SUM(Case When EPS_RAW3.[BPE Code] = 'On Contact Time' then EPS_RAW3.[Night_BPE] else Null end) as [Night_On_Contact_Time(s)],
+SUM(Case When EPS_RAW3.[BPE Code] = 'On Contact Time' then EPS_RAW3.[Day_BPE] else Null end) as [Day_On_Contact_Time(s)]
 FROM EPS_RAW3 GROUP BY EPS_RAW3.[Date], EPS_RAW3.[Employee_ID]
-),
--- Create BCOM.CPI 2 (Add: Combine with CPI PEGA)
-CPI_RAW2 AS (
-SELECT 
-COALESCE(CPI_RAW.[Date], CPI_PEGA_RAW.[Date]) AS [Date], 
-Staff_RAW.[Employee_ID],
-COALESCE(CPI_RAW.[Staff Name], CPI_PEGA_RAW.[Staff Name]) AS [Staff Name],
-COALESCE(CPI_RAW.[Item ID], CPI_PEGA_RAW.[Reservation Id Def]) AS [Reservation Id],
-COALESCE(CPI_PEGA_RAW.[Count of ServiceCase or Interaction], CPI_RAW.[Nr. Contacts]) AS [#Cases],
-COALESCE(CPI_PEGA_RAW.[CRM], CPI_RAW.[CRM]) AS [CRM],
-CASE WHEN (COALESCE(CPI_RAW.[Channel], CPI_PEGA_RAW.[Channel Def]) IS NULL OR COALESCE(CPI_RAW.[Channel], CPI_PEGA_RAW.[Channel Def]) = 'No information')
-THEN 'Undefined' ELSE COALESCE(CPI_RAW.[Channel], CPI_PEGA_RAW.[Channel Def]) END AS [Channel],
-CPI_PEGA_RAW.[Topic Def New] AS [Topic]
-FROM CPI_RAW
-FULL JOIN CPI_PEGA_RAW 
-ON CPI_RAW.[Staff Name] = CPI_PEGA_RAW.[Staff Name]
-And CPI_RAW.[Date] = CPI_PEGA_RAW.[Date] 
-And CPI_RAW.[Item ID] = CPI_PEGA_RAW.[Reservation Id Def]
-LEFT JOIN Staff_RAW ON Staff_RAW.[TED Name] = COALESCE(CPI_RAW.[Staff Name], CPI_PEGA_RAW.[Staff Name])
-),
--- Create BCOM.CPI 3 (Add: Data's Pivoted)
-CPI_RAW3 AS (
-SELECT CPI_RAW2.[Date], CPI_RAW2.[Employee_ID],
-SUM(CPI_RAW2.[#Cases]) AS [Total_Cases],
-/*Set up #TED*/
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [Total_#TED],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'email' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_email],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'Undefined' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_Undefined],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'messaging' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_messaging],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'phone' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_phone],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'chat' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_chat],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'outbound phone call' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_outbound_phone_call],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'TED' AND CPI_RAW2.[Channel] = 'research' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#TED_research],
-/*Set up #PEGA*/
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [Total_#PEGA],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'email' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_email],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'Undefined' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_Undefined],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'messaging' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_messaging],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'phone' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_phone],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'chat' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_chat],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'outbound phone call' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_outbound_phone_call],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA' AND CPI_RAW2.[Channel] = 'research' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#PEGA_research],
-/*Set up #PEGA Swivels to TED*/
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [Total_#Swiveled],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'email' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_email],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'Undefined' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_Undefined],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'messaging' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_messaging],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'phone' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_phone],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'chat' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_chat],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'outbound phone call' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_outbound_phone_call],
-SUM(CASE WHEN CPI_RAW2.[CRM] = 'PEGA Swiveled to TED' AND CPI_RAW2.[Channel] = 'research' THEN CPI_RAW2.[#Cases] ELSE Null END) AS [#Swiveled_research]
-FROM CPI_RAW2
-GROUP BY CPI_RAW2.[Date], CPI_RAW2.[Employee_ID]
 ),
 -- Create BCOM.PSAT 2 (Add: Ready to merge with CSAT)
 PSAT_RAW2 AS (
@@ -433,6 +363,18 @@ THEN (CASE WHEN (ROSTER_RAW.[LOB] <> 'VICSG' OR ROSTER_RAW.[LOB] IS NULL) THEN 1
            ELSE (Case when CSAT_CMB_RAW.[Language] = 'Vietnamese' THEN 1 ELSE 0 END) 
       END)  
 ELSE 0 END) AS [Phone_Survey],
+/*Set up LC_CSAT*/
+SUM(CASE WHEN CSAT_CMB_RAW.[Csat 2.0 Score] IN ('Satisfied','Very Satisfied') AND CSAT_CMB_RAW.[CSAT/PSAT] = 'CSAT' AND [Channel] = 'live chat'
+THEN (CASE WHEN (ROSTER_RAW.[LOB] <> 'VICSG' OR ROSTER_RAW.[LOB] IS NULL) THEN 1 
+           ELSE (Case when CSAT_CMB_RAW.[Language] = 'Vietnamese' THEN 1 ELSE 0 END) 
+      END) 
+ELSE 0 END) as [LC_CSAT],
+/*Set up LC_Survey*/
+SUM(CASE WHEN CSAT_CMB_RAW.[Csat 2.0 Score] IN ('Satisfied','Dissatisfied','Very Satisfied','Very Dissatisfied') AND CSAT_CMB_RAW.[CSAT/PSAT] = 'CSAT' AND [Channel] = 'live chat'
+THEN (CASE WHEN (ROSTER_RAW.[LOB] <> 'VICSG' OR ROSTER_RAW.[LOB] IS NULL) THEN 1 
+           ELSE (Case when CSAT_CMB_RAW.[Language] = 'Vietnamese' THEN 1 ELSE 0 END) 
+      END)  
+ELSE 0 END) AS [LC_Survey],
 /*Set up NonPhone_CSAT*/
 SUM(CASE WHEN CSAT_CMB_RAW.[Csat 2.0 Score] IN ('Satisfied','Very Satisfied') AND CSAT_CMB_RAW.[CSAT/PSAT] = 'CSAT' AND [Channel] <> 'phone'
 THEN (CASE WHEN (ROSTER_RAW.[LOB] <> 'VICSG' OR ROSTER_RAW.[LOB] IS NULL) THEN 1 
@@ -713,7 +655,6 @@ FROM BCOM.WpSummary LEFT JOIN Staff_RAW ON [Agent ID] = Staff_RAW.[IEX] GROUP BY
 AHT_RAW AS (
 Select 
 Staff_RAW.[Employee_ID], [Date], 
-SUM(Case When [Measure Names] = 'Total Handling Time' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Total Handling Time (seconds)' then [Measure Values] else 0 end) AS [Handling_Time(s)],
 SUM(Case When [Measure Names] = 'Talk Time' then [Measure Values] else 0 end) AS [Talk_Time(s)],
 SUM(Case When [Measure Names] = 'Total Inbound Calls' then [Measure Values] else 0 end) AS [Talk_Count],
 SUM(Case When [Measure Names] = 'After Call Work Time' then [Measure Values] else 0 end) AS [Wrap_Time(s)],
@@ -725,8 +666,13 @@ SUM(Case When [Measure Names] = 'Total Handling Time' then [Measure Values] else
 SUM(Case When [Measure Names] = 'Total Inbound Calls' then [Measure Values] else 0 end) AS [AHT_Phone_Count],
 SUM(Case When [Measure Names] = 'Total Handling Time (seconds)' then [Measure Values] else 0 end) AS [AHT_NonPhone_time(s)],
 SUM(Case When [Measure Names] = 'Number of handled items' then [Measure Values] else 0 end) AS [AHT_NonPhone_Count],
-SUM(Case When [Measure Names] = 'Total Handling Time' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Total Handling Time (seconds)' then [Measure Values] else 0 end) AS [Overall_AHT_Time],
-SUM(Case When [Measure Names] = 'Total Inbound Calls' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Number of handled items' then [Measure Values] else 0 end) AS [Overall_AHT_Count]
+SUM(Case When [Measure Names] = 'Number of handled Chat items' then [Measure Values] else 0 end) AS [LC_Count],
+SUM(Case When [Measure Names] = 'Total LiveChat Handling Time (seconds)' then [Measure Values] else 0 end) AS [LC_Handling(s)],
+SUM(Case When [Measure Names] = 'LiveChat After Call Work Time' then [Measure Values] else 0 end) AS [LC_ACW(s)],
+SUM(Case When [Measure Names] = 'LiveChat Hold Time' then [Measure Values] else 0 end) AS [LC_Hold(s)],
+SUM(Case When [Measure Names] = 'LiveChat Talk Time' then [Measure Values] else 0 end) AS [LC_Talk(s)],
+SUM(Case When [Measure Names] = 'Total LiveChat Handling Time (seconds)' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Total Handling Time' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Total Handling Time (seconds)' then [Measure Values] else 0 end) AS [Overall_AHT_Time],
+SUM(Case When [Measure Names] = 'Number of handled Chat items' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Total Inbound Calls' then [Measure Values] else 0 end) + SUM(Case When [Measure Names] = 'Number of handled items' then [Measure Values] else 0 end) AS [Overall_AHT_Count]
 From BCOM.AHT2
 LEFT JOIN Staff_RAW ON [Agent Name Display] = Staff_RAW.[TED Name]
 WHERE Staff_RAW.[Employee_ID] IS NOT NULL
@@ -875,6 +821,7 @@ And RAMCO_RAW.[Ramco_Define] = 'OFF'
 And ISNULL(EPS_RAW4.[StaffTime(s)],0) > 60 
 Then 1 Else 0 End as [LoggedInOnOffDay],
 ISNULL(RegisteredOT_RAW.[OT_Registered(s)],0) AS [OT_Registered(s)], ISNULL(RegisteredOT_RAW.[OT_Registered_Type],'') AS [OT_Registered_Type],
+
 /*Set up Approve OT (s)*/
 ISNULL((CASE 
 --When OT_Regisster <= 0 or Ramco not in [PH,PR,PO] then 0
@@ -882,23 +829,24 @@ WHEN ISNULL(RegisteredOT_RAW.[OT_Registered(s)],0) <= 0 or RAMCO_RAW.[Ramco_Code
 --WHen Extra rendered hours >= 0 then OT_Regisster
 WHEN
 --Extra rendered = Delivery + Break + Exception - STANDARD
-((ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
+((ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
   ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) + ISNULL(EPS_RAW4.[Break(s)],0) + ISNULL(ExceptionReq_RAW.[Req_Second],0)) - 
 --STANDARD
 (CASE WHEN RAMCO_RAW.[Ramco_Code] = 'PR' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] <> 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] + (8*3600)
       WHEN RAMCO_RAW.[Ramco_Code] = 'PO' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] = 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] ELSE 0 END)) >= 0 THEN RegisteredOT_RAW.[OT_Registered(s)]
 --When OT_Regisster + Extra_rendered_hours < 0 then 0
       WHEN RegisteredOT_RAW.[OT_Registered(s)] + --Extra rendered hours
-((ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
+((ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
   ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) + ISNULL(EPS_RAW4.[Break(s)],0) + ISNULL(ExceptionReq_RAW.[Req_Second],0)) - 
 (CASE WHEN RAMCO_RAW.[Ramco_Code] = 'PR' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] <> 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] + (8*3600)
       WHEN RAMCO_RAW.[Ramco_Code] = 'PO' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] = 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] ELSE 0 END)) < 0 THEN 0
 --else  OT_Regisster + Extra_rendered_hours 
       ELSE RegisteredOT_RAW.[OT_Registered(s)] + --Extra rendered hours
-((ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
+((ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + 
   ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) + ISNULL(EPS_RAW4.[Break(s)],0) + ISNULL(ExceptionReq_RAW.[Req_Second],0)) - 
 (CASE WHEN RAMCO_RAW.[Ramco_Code] = 'PR' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] <> 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] + (8*3600)
       WHEN RAMCO_RAW.[Ramco_Code] = 'PO' Or (RAMCO_RAW.[Ramco_Code] = 'PH' AND ROSTER_RAW.[Original_Shift] = 'OFF') THEN RegisteredOT_RAW.[OT_Registered(s)] ELSE 0 END)) END),0) AS [Approve OT(s)],
+
 ISNULL(OTRAMCO_RAW.[OT_Ramco(s)],0) AS [OT_Ramco(s)], ISNULL(OTRAMCO_RAW.[PH_Ramco(s)],0) AS [PH_Ramco(s)], ISNULL(OTRAMCO_RAW.[NSA_Ramco(s)],0) AS [NSA_Ramco(s)],
 /*Set up LoggedOutAfterShift*/
 Case When EPS_RAW4.[Logout] >  --Time should out
@@ -928,40 +876,30 @@ CAST(ROSTER_RAW.[Date] AS DATETIME)))
 Else Null End) Then 1 Else 0 End as [LoggedInBeforeShift],
 /*Set up LowPerf*/
 Case when
-ISNULL(CPI_RAW3.[Total_Cases],0)/
+ISNULL(AHT_RAW.[Overall_AHT_Count],0)/
 CASE 
-    WHEN ISNULL(CASE WHEN   (ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) = 0 THEN 1    ELSE     (ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) END ,0)/3600 = 0 THEN 1 
-    ELSE ISNULL(CASE WHEN   (ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) = 0 THEN 1    ELSE     (ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) END ,0)/3600
+    WHEN ISNULL(CASE WHEN   (ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) = 0 THEN 1    ELSE     (ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) END ,0)/3600 = 0 THEN 1 
+    ELSE ISNULL(CASE WHEN   (ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) = 0 THEN 1    ELSE     (ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0)) END ,0)/3600
 END
 < 2    AND RAMCO_RAW.[Ramco_Define] = 'WORK' THEN 1 ELSE 0 END AS [LowPerf],
 ISNULL(ExceptionReq_RAW.[Req_Second],0) AS [ExceptionReq(s)],
-CPI_RAW3.[Total_Cases], 
-CPI_RAW3.[Total_#TED], CPI_RAW3.[#TED_phone], CPI_RAW3.[#TED_outbound_phone_call], CPI_RAW3.[#TED_email], CPI_RAW3.[#TED_Undefined], CPI_RAW3.[#TED_messaging], CPI_RAW3.[#TED_chat], CPI_RAW3.[#TED_research],
-ISNULL(CPI_RAW3.[#TED_phone],0)+ISNULL(CPI_RAW3.[#TED_outbound_phone_call],0) AS [Phone_#TED],
-ISNULL(CPI_RAW3.[#TED_email],0)+ISNULL(CPI_RAW3.[#TED_Undefined],0)+ISNULL(CPI_RAW3.[#TED_messaging],0)+ISNULL(CPI_RAW3.[#TED_chat],0)+ISNULL(CPI_RAW3.[#TED_research],0) AS [NonPhone_#TED],
-CPI_RAW3.[Total_#PEGA], CPI_RAW3.[#PEGA_email], CPI_RAW3.[#PEGA_Undefined], CPI_RAW3.[#PEGA_messaging], CPI_RAW3.[#PEGA_phone], CPI_RAW3.[#PEGA_chat], CPI_RAW3.[#PEGA_outbound_phone_call], CPI_RAW3.[#PEGA_research],
-ISNULL(CPI_RAW3.[#PEGA_phone],0)+ISNULL(CPI_RAW3.[#PEGA_outbound_phone_call],0) AS [Phone_#PEGA],
-ISNULL(CPI_RAW3.[#PEGA_email],0)+ISNULL(CPI_RAW3.[#PEGA_Undefined],0)+ISNULL(CPI_RAW3.[#PEGA_messaging],0)+ISNULL(CPI_RAW3.[#PEGA_chat],0)+ISNULL(CPI_RAW3.[#PEGA_research],0) AS [NonPhone_#PEGA],
-CPI_RAW3.[Total_#Swiveled], CPI_RAW3.[#Swiveled_email], CPI_RAW3.[#Swiveled_Undefined], CPI_RAW3.[#Swiveled_messaging], CPI_RAW3.[#Swiveled_phone], CPI_RAW3.[#Swiveled_chat], CPI_RAW3.[#Swiveled_outbound_phone_call], CPI_RAW3.[#Swiveled_research],
-ISNULL(CPI_RAW3.[#Swiveled_phone],0)+ISNULL(CPI_RAW3.[#Swiveled_outbound_phone_call],0) AS [Phone_#Swiveled],
-ISNULL(CPI_RAW3.[#Swiveled_email],0)+ISNULL(CPI_RAW3.[#Swiveled_Undefined],0)+ISNULL(CPI_RAW3.[#Swiveled_messaging],0)+ISNULL(CPI_RAW3.[#Swiveled_chat],0)+ISNULL(CPI_RAW3.[#Swiveled_research],0) AS [NonPhone_#Swiveled],
 ISNULL(RONA_RAW2.[#RONA],0) AS [#RONA], ISNULL(CUIC_RAW2.[AgentAvailTime(s)],0) AS [AgentAvailTime(s)], ISNULL(CUIC_RAW2.[CUICLoggedTime(s)],0) AS [CUICLoggedTime(s)],
 /*Productive Hour*/
-ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) AS [Productive(s)],
-ISNULL(EPS_RAW4.[Night_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Night_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Night_Special_Task(s)],0) AS [Night_Productive(s)],
-ISNULL(EPS_RAW4.[Day_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Day_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Day_Special_Task(s)],0) AS [Day_Productive(s)],
+ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) AS [Productive(s)],
+ISNULL(EPS_RAW4.[Night_On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Night_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Night_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Night_Special_Task(s)],0) AS [Night_Productive(s)],
+ISNULL(EPS_RAW4.[Day_On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Day_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Day_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Day_Special_Task(s)],0) AS [Day_Productive(s)],
 /*DownTime Hour*/
 ISNULL(EPS_RAW4.[Meeting(s)],0) + ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) AS [Downtime(s)],
 ISNULL(EPS_RAW4.[Night_Meeting(s)],0) + ISNULL(EPS_RAW4.[Night_Training(s)],0) + ISNULL(EPS_RAW4.[Night_New_Hire_Training(s)],0) AS [Night_Downtime(s)],
 ISNULL(EPS_RAW4.[Day_Meeting(s)],0) + ISNULL(EPS_RAW4.[Day_Training(s)],0) + ISNULL(EPS_RAW4.[Day_New_Hire_Training(s)],0) AS [Day_Downtime(s)],
 /*Delivery Hour*/
-ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) AS [Delivery(s)],
-ISNULL(EPS_RAW4.[Night_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Night_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Night_Special_Task(s)],0) + ISNULL(EPS_RAW4.[Night_Meeting(s)],0) + ISNULL(EPS_RAW4.[Night_Training(s)],0) + ISNULL(EPS_RAW4.[Night_New_Hire_Training(s)],0) AS [Night_Delivery(s)],
-ISNULL(EPS_RAW4.[Day_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Day_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Day_Special_Task(s)],0) + ISNULL(EPS_RAW4.[Day_Meeting(s)],0) + ISNULL(EPS_RAW4.[Day_Training(s)],0) + ISNULL(EPS_RAW4.[Day_New_Hire_Training(s)],0) AS [Day_Delivery(s)],
-AHT_RAW.[Handling_Time(s)], AHT_RAW.[Total_IB(s)], AHT_RAW.[Overall_AHT_Time], AHT_RAW.[Overall_AHT_Count], AHT_RAW.[AHT_Phone_time(s)], AHT_RAW.[AHT_Phone_Count], AHT_RAW.[AHT_NonPhone_time(s)], 
-AHT_RAW.[AHT_NonPhone_Count], AHT_RAW.[Talk_Time(s)], AHT_RAW.[Talk_Count], AHT_RAW.[Wrap_Time(s)], AHT_RAW.[Wrap_Count], AHT_RAW.[Hold_Time(s)], AHT_RAW.[Hold_Count], 
+ISNULL(EPS_RAW4.[On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Special_Task(s)],0) + ISNULL(EPS_RAW4.[Meeting(s)],0) + ISNULL(EPS_RAW4.[Training(s)],0) + ISNULL(EPS_RAW4.[New_Hire_Training(s)],0) AS [Delivery(s)],
+ISNULL(EPS_RAW4.[Night_On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Night_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Night_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Night_Special_Task(s)],0) + ISNULL(EPS_RAW4.[Night_Meeting(s)],0) + ISNULL(EPS_RAW4.[Night_Training(s)],0) + ISNULL(EPS_RAW4.[Night_New_Hire_Training(s)],0) AS [Night_Delivery(s)],
+ISNULL(EPS_RAW4.[Day_On_Contact_Time(s)],0) + ISNULL(EPS_RAW4.[Day_Picklist_off_Phone(s)],0) + ISNULL(EPS_RAW4.[Day_Ready_Talking(s)],0) + ISNULL(EPS_RAW4.[Day_Special_Task(s)],0) + ISNULL(EPS_RAW4.[Day_Meeting(s)],0) + ISNULL(EPS_RAW4.[Day_Training(s)],0) + ISNULL(EPS_RAW4.[Day_New_Hire_Training(s)],0) AS [Day_Delivery(s)],
+AHT_RAW.[LC_Count], AHT_RAW.[LC_Handling(s)], AHT_RAW.[LC_ACW(s)], AHT_RAW.[LC_Hold(s)], AHT_RAW.[LC_Talk(s)], AHT_RAW.[Total_IB(s)], AHT_RAW.[Overall_AHT_Time], AHT_RAW.[Overall_AHT_Count], AHT_RAW.[AHT_Phone_time(s)], AHT_RAW.[AHT_Phone_Count], 
+AHT_RAW.[AHT_NonPhone_time(s)], AHT_RAW.[AHT_NonPhone_Count], AHT_RAW.[Talk_Time(s)], AHT_RAW.[Talk_Count], AHT_RAW.[Wrap_Time(s)], AHT_RAW.[Wrap_Count], AHT_RAW.[Hold_Time(s)], AHT_RAW.[Hold_Count], 
 CSAT_CMB_RAW2.[Phone_CSAT_TP], CSAT_CMB_RAW2.[Phone_Survey_TP], CSAT_CMB_RAW2.[NonPhone_CSAT_TP], CSAT_CMB_RAW2.[NonPhone_Survey_TP], CSAT_CMB_RAW2.[Phone_CSAT_RS], CSAT_CMB_RAW2.[Phone_Survey_RS], 
-CSAT_CMB_RAW2.[NonPhone_CSAT_RS], CSAT_CMB_RAW2.[NonPhone_Survey_RS], CSAT_CMB_RAW2.[Phone_CSAT], CSAT_CMB_RAW2.[Phone_Survey], CSAT_CMB_RAW2.[NonPhone_CSAT], CSAT_CMB_RAW2.[NonPhone_Survey], 
+CSAT_CMB_RAW2.[NonPhone_CSAT_RS], CSAT_CMB_RAW2.[NonPhone_Survey_RS], CSAT_CMB_RAW2.[Phone_CSAT], CSAT_CMB_RAW2.[Phone_Survey], CSAT_CMB_RAW2.[LC_CSAT], CSAT_CMB_RAW2.[LC_Survey], CSAT_CMB_RAW2.[NonPhone_CSAT], CSAT_CMB_RAW2.[NonPhone_Survey], 
 CSAT_CMB_RAW2.[Csat Score], CSAT_CMB_RAW2.[Csat Survey], CSAT_CMB_RAW2.[Csat Score(UB)], CSAT_CMB_RAW2.[Csat Survey(UB)], CSAT_CMB_RAW2.[Csat Score(EN)], CSAT_CMB_RAW2.[Csat Survey(EN)], 
 CSAT_CMB_RAW2.[Csat Score(XU)], CSAT_CMB_RAW2.[Csat Survey(XU)], CSAT_CMB_RAW2.[Csat Score(VI-CSG)], CSAT_CMB_RAW2.[Csat Survey(VI-CSG)], CSAT_CMB_RAW2.[Csat Score(VI-CSG Overall)], 
 CSAT_CMB_RAW2.[Csat Survey(VI-CSG Overall)], CSAT_CMB_RAW2.[Psat_survey], CSAT_CMB_RAW2.[Psat_Score], CSAT_CMB_RAW2.[Psat_survey(VN)], CSAT_CMB_RAW2.[Psat_Score(VN)], CSAT_CMB_RAW2.[Psat_survey(Ame)], 
@@ -996,7 +934,7 @@ EPS_RAW4.[Special_Task(s)], EPS_RAW4.[Night_Special_Task(s)], EPS_RAW4.[Day_Spec
 EPS_RAW4.[Technical_Problems(s)], EPS_RAW4.[Night_Technical_Problems(s)], EPS_RAW4.[Day_Technical_Problems(s)], 
 EPS_RAW4.[Training(s)], EPS_RAW4.[Night_Training(s)], EPS_RAW4.[Day_Training(s)], 
 EPS_RAW4.[Unscheduled_Picklist(s)], EPS_RAW4.[Night_Unscheduled_Picklist(s)], EPS_RAW4.[Day_Unscheduled_Picklist(s)], 
-EPS_RAW4.[Work_Council(s)], EPS_RAW4.[Night_Work_Council(s)], EPS_RAW4.[Day_Work_Council(s)],
+EPS_RAW4.[Work_Council(s)], EPS_RAW4.[Night_Work_Council(s)], EPS_RAW4.[Day_Work_Council(s)], EPS_RAW4.[On_Contact_Time(s)], EPS_RAW4.[Night_On_Contact_Time(s)], EPS_RAW4.[Day_On_Contact_Time(s)],
 COALESCE(Target_LOB_RAW.[Overall CPH tar],                 Target_LOBGROUP_RAW.[Overall CPH tar])                  as [Overall CPH tar],                  -- combine Tar_LOB & Tar_LOBGROUP
 COALESCE(Target_LOB_RAW.[Phone CPH tar],                   Target_LOBGROUP_RAW.[Phone CPH tar])                    as [Phone CPH tar],                    -- combine Tar_LOB & Tar_LOBGROUP
 COALESCE(Target_LOB_RAW.[Non Phone CPH tar],               Target_LOBGROUP_RAW.[Non Phone CPH tar])                as [Non Phone CPH tar],                -- combine Tar_LOB & Tar_LOBGROUP
@@ -1050,7 +988,6 @@ LEFT JOIN LogoutCount_RAW ON ROSTER_RAW.[Date] = LogoutCount_RAW.[Date] AND ROST
 LEFT JOIN ExceptionReq_RAW ON ROSTER_RAW.[Date] = ExceptionReq_RAW.[Date] AND ROSTER_RAW.[Emp ID] = ExceptionReq_RAW.[Emp ID]
 LEFT JOIN RegisteredOT_RAW ON ROSTER_RAW.[Date] = RegisteredOT_RAW.[Date] AND ROSTER_RAW.[Emp ID] = RegisteredOT_RAW.[Emp ID]
 LEFT JOIN OTRAMCO_RAW ON ROSTER_RAW.[Date] = OTRAMCO_RAW.[Date] AND ROSTER_RAW.[Emp ID] = OTRAMCO_RAW.[EID]
-LEFT JOIN CPI_RAW3 ON ROSTER_RAW.[Date] = CPI_RAW3.[Date] AND ROSTER_RAW.[Emp ID] = CPI_RAW3.[Employee_ID]
 LEFT JOIN RONA_RAW2 ON ROSTER_RAW.[Date] = RONA_RAW2.[Session Date] AND ROSTER_RAW.[Emp ID] = RONA_RAW2.[Employee_ID]
 LEFT JOIN CUIC_RAW2 ON ROSTER_RAW.[Date] = CUIC_RAW2.[Session Date] AND ROSTER_RAW.[Emp ID] = CUIC_RAW2.[Employee_ID]
 LEFT JOIN AHT_RAW ON ROSTER_RAW.[Date] = AHT_RAW.[Date] AND ROSTER_RAW.[Emp ID] = AHT_RAW.[Employee_ID]
@@ -1122,232 +1059,210 @@ SELECT
 /*057 - EPS_RAW4*/ EEAAO_RAW.[LoggedInBeforeShift],
 /*058 - EPS_RAW4*/ EEAAO_RAW.[LowPerf],
 /*059 - ExceptionReq_RAW*/ EEAAO_RAW.[ExceptionReq(s)],
-/*060 - CPI_RAW3*/ EEAAO_RAW.[Total_Cases],
-/*061 - CPI_RAW3*/ EEAAO_RAW.[Total_#TED],
-/*062 - CPI_RAW3*/ EEAAO_RAW.[#TED_phone],
-/*063 - CPI_RAW3*/ EEAAO_RAW.[#TED_outbound_phone_call],
-/*064 - CPI_RAW3*/ EEAAO_RAW.[#TED_email],
-/*065 - CPI_RAW3*/ EEAAO_RAW.[#TED_Undefined],
-/*066 - CPI_RAW3*/ EEAAO_RAW.[#TED_messaging],
-/*067 - CPI_RAW3*/ EEAAO_RAW.[#TED_chat],
-/*068 - CPI_RAW3*/ EEAAO_RAW.[#TED_research],
-/*069 - CPI_RAW3*/ EEAAO_RAW.[Phone_#TED],
-/*070 - CPI_RAW3*/ EEAAO_RAW.[NonPhone_#TED],
-/*071 - CPI_RAW3*/ EEAAO_RAW.[Total_#PEGA],
-/*072 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_email],
-/*073 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_Undefined],
-/*074 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_messaging],
-/*075 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_phone],
-/*076 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_chat],
-/*077 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_outbound_phone_call],
-/*078 - CPI_RAW3*/ EEAAO_RAW.[#PEGA_research],
-/*079 - CPI_RAW3*/ EEAAO_RAW.[Phone_#PEGA],
-/*080 - CPI_RAW3*/ EEAAO_RAW.[NonPhone_#PEGA],
-/*081 - CPI_RAW3*/ EEAAO_RAW.[Total_#Swiveled],
-/*082 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_email],
-/*083 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_Undefined],
-/*084 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_messaging],
-/*085 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_phone],
-/*086 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_chat],
-/*087 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_outbound_phone_call],
-/*088 - CPI_RAW3*/ EEAAO_RAW.[#Swiveled_research],
-/*089 - CPI_RAW3*/ EEAAO_RAW.[Phone_#Swiveled],
-/*090 - CPI_RAW3*/ EEAAO_RAW.[NonPhone_#Swiveled],
-/*091 - RONA_RAW*/ EEAAO_RAW.[#RONA],
-/*092 - CUIC_RAW*/ EEAAO_RAW.[AgentAvailTime(s)],
-/*093 - CUIC_RAW*/ EEAAO_RAW.[CUICLoggedTime(s)],
-/*094 - EPS_RAW4*/ EEAAO_RAW.[Productive(s)],
-/*095 - EPS_RAW4*/ EEAAO_RAW.[Night_Productive(s)],
-/*096 - EPS_RAW4*/ EEAAO_RAW.[Day_Productive(s)],
-/*097 - EPS_RAW4*/ EEAAO_RAW.[Downtime(s)],
-/*098 - EPS_RAW4*/ EEAAO_RAW.[Night_Downtime(s)],
-/*099 - EPS_RAW4*/ EEAAO_RAW.[Day_Downtime(s)],
-/*100 - EPS_RAW4*/ EEAAO_RAW.[Delivery(s)],
-/*101 - EPS_RAW4*/ EEAAO_RAW.[Night_Delivery(s)],
-/*102 - EPS_RAW4*/ EEAAO_RAW.[Day_Delivery(s)],
-/*103 - AHT_RAW*/ EEAAO_RAW.[Handling_Time(s)],
-/*104 - AHT_RAW*/ EEAAO_RAW.[Total_IB(s)],
-/*105 - AHT_RAW*/ EEAAO_RAW.[Overall_AHT_Time],
-/*106 - AHT_RAW*/ EEAAO_RAW.[Overall_AHT_Count],
-/*107 - AHT_RAW*/ EEAAO_RAW.[AHT_Phone_time(s)],
-/*108 - AHT_RAW*/ EEAAO_RAW.[AHT_Phone_Count],
-/*109 - AHT_RAW*/ EEAAO_RAW.[AHT_NonPhone_time(s)],
-/*110 - AHT_RAW*/ EEAAO_RAW.[AHT_NonPhone_Count],
-/*111 - AHT_RAW*/ EEAAO_RAW.[Talk_Time(s)],
-/*112 - AHT_RAW*/ EEAAO_RAW.[Talk_Count],
-/*113 - AHT_RAW*/ EEAAO_RAW.[Wrap_Time(s)],
-/*114 - AHT_RAW*/ EEAAO_RAW.[Wrap_Count],
-/*115 - AHT_RAW*/ EEAAO_RAW.[Hold_Time(s)],
-/*116 - AHT_RAW*/ EEAAO_RAW.[Hold_Count],
-/*117 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT_TP],
-/*118 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey_TP],
-/*119 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT_TP],
-/*120 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey_TP],
-/*121 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT_RS],
-/*122 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey_RS],
-/*123 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT_RS],
-/*124 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey_RS],
-/*125 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT],
-/*126 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey],
-/*127 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT],
-/*128 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey],
-/*129 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score],
-/*130 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey],
-/*131 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(UB)],
-/*132 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(UB)],
-/*133 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(EN)],
-/*134 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(EN)],
-/*135 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(XU)],
-/*136 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(XU)],
-/*137 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG)],
-/*138 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG)],
-/*139 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG Overall)],
-/*140 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG Overall)],
-/*141 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey],
-/*142 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score],
-/*143 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(VN)],
-/*144 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(VN)],
-/*145 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(Ame)],
-/*146 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(Ame)],
-/*147 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(Bri)],
-/*148 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(Bri)],
-/*149 - Quality_RAW*/ EEAAO_RAW.[customer_score],
-/*150 - Quality_RAW*/ EEAAO_RAW.[customer_weight],
-/*151 - Quality_RAW*/ EEAAO_RAW.[business_score],
-/*152 - Quality_RAW*/ EEAAO_RAW.[business_weight],
-/*153 - Quality_RAW*/ EEAAO_RAW.[compliance_score],
-/*154 - Quality_RAW*/ EEAAO_RAW.[compliance_weight],
-/*155 - Quality_RAW*/ EEAAO_RAW.[personalization_score], 
-/*156 - Quality_RAW*/ EEAAO_RAW.[personalization_weight], 
-/*157 - Quality_RAW*/ EEAAO_RAW.[proactivity_score], 
-/*158 - Quality_RAW*/ EEAAO_RAW.[proactivity_weight], 
-/*159 - Quality_RAW*/ EEAAO_RAW.[resolution_score], 
-/*160 - Quality_RAW*/ EEAAO_RAW.[resolution_weight],
-/*161 - WpSummary_RAW*/ EEAAO_RAW.[Total Ploted(s)],
-/*162 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Productive(s)],
-/*163 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Downtime(s)],
-/*164 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Phone(s)],
-/*165 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Picklist(s)],
-/*166 - WpSummary_RAW*/ EEAAO_RAW.[Break_Offline Ploted(s)],
-/*167 - WpSummary_RAW*/ EEAAO_RAW.[Lunch Ploted(s)],
-/*168 - WpSummary_RAW*/ EEAAO_RAW.[Coaching Ploted(s)],
-/*169 - WpSummary_RAW*/ EEAAO_RAW.[Team_Meeting Ploted(s)],
-/*170 - WpSummary_RAW*/ EEAAO_RAW.[Break Ploted(s)],
-/*171 - WpSummary_RAW*/ EEAAO_RAW.[Training Ploted(s)],
-/*172 - WpSummary_RAW*/ EEAAO_RAW.[Training_Offline Ploted(s)],
-/*173 - WpSummary_RAW*/ EEAAO_RAW.[Termination Ploted(s)],
-/*174 - ROSTER_RAW*/ EEAAO_RAW.[Attendance(s)],
-/*175 - ROSTER_RAW*/ ISNULL(EEAAO_RAW.[ScheduleSeconds(s)],0) + ISNULL(EEAAO_RAW.[OT_Registered(s)],0) AS [ScheduleSeconds(s)],
-/*176 - EPS_RAW4*/ EEAAO_RAW.[StaffTime(s)],
-/*177 - EPS_RAW4*/ EEAAO_RAW.[Night_StaffTime(s)],
-/*178 - EPS_RAW4*/ EEAAO_RAW.[Day_StaffTime(s)],
-/*179 - EPS_RAW4*/ EEAAO_RAW.[Break(s)],
-/*180 - EPS_RAW4*/ EEAAO_RAW.[Night_Break(s)],
-/*181 - EPS_RAW4*/ EEAAO_RAW.[Day_Break(s)],
-/*182 - EPS_RAW4*/ EEAAO_RAW.[Global_Support(s)],
-/*183 - EPS_RAW4*/ EEAAO_RAW.[Night_Global_Support(s)],
-/*184 - EPS_RAW4*/ EEAAO_RAW.[Day_Global_Support(s)],
-/*185 - EPS_RAW4*/ EEAAO_RAW.[Loaner(s)],
-/*186 - EPS_RAW4*/ EEAAO_RAW.[Night_Loaner(s)],
-/*187 - EPS_RAW4*/ EEAAO_RAW.[Day_Loaner(s)],
-/*188 - EPS_RAW4*/ EEAAO_RAW.[Lunch(s)],
-/*189 - EPS_RAW4*/ EEAAO_RAW.[Night_Lunch(s)],
-/*190 - EPS_RAW4*/ EEAAO_RAW.[Day_Lunch(s)],
-/*191 - EPS_RAW4*/ EEAAO_RAW.[Mass_Issue(s)],
-/*192 - EPS_RAW4*/ EEAAO_RAW.[Night_Mass_Issue(s)],
-/*193 - EPS_RAW4*/ EEAAO_RAW.[Day_Mass_Issue(s)],
-/*194 - EPS_RAW4*/ EEAAO_RAW.[Meeting(s)],
-/*195 - EPS_RAW4*/ EEAAO_RAW.[Night_Meeting(s)],
-/*196 - EPS_RAW4*/ EEAAO_RAW.[Day_Meeting(s)],
-/*197 - EPS_RAW4*/ EEAAO_RAW.[Moderation(s)],
-/*198 - EPS_RAW4*/ EEAAO_RAW.[Night_Moderation(s)],
-/*199 - EPS_RAW4*/ EEAAO_RAW.[Day_Moderation(s)],
-/*200 - EPS_RAW4*/ EEAAO_RAW.[New_Hire_Training(s)],
-/*201 - EPS_RAW4*/ EEAAO_RAW.[Night_New_Hire_Training(s)],
-/*202 - EPS_RAW4*/ EEAAO_RAW.[Day_New_Hire_Training(s)],
-/*203 - EPS_RAW4*/ EEAAO_RAW.[Not_Working_Yet(s)],
-/*204 - EPS_RAW4*/ EEAAO_RAW.[Night_Not_Working_Yet(s)],
-/*205 - EPS_RAW4*/ EEAAO_RAW.[Day_Not_Working_Yet(s)],
-/*206 - EPS_RAW4*/ EEAAO_RAW.[Payment_Processing(s)],
-/*207 - EPS_RAW4*/ EEAAO_RAW.[Night_Payment_Processing(s)],
-/*208 - EPS_RAW4*/ EEAAO_RAW.[Day_Payment_Processing(s)],
-/*209 - EPS_RAW4*/ EEAAO_RAW.[Personal_Time(s)],
-/*210 - EPS_RAW4*/ EEAAO_RAW.[Night_Personal_Time(s)],
-/*211 - EPS_RAW4*/ EEAAO_RAW.[Day_Personal_Time(s)],
-/*212 - EPS_RAW4*/ EEAAO_RAW.[Picklist_off_Phone(s)],
-/*213 - EPS_RAW4*/ EEAAO_RAW.[Night_Picklist_off_Phone(s)],
-/*214 - EPS_RAW4*/ EEAAO_RAW.[Day_Picklist_off_Phone(s)],
-/*215 - EPS_RAW4*/ EEAAO_RAW.[Project(s)],
-/*216 - EPS_RAW4*/ EEAAO_RAW.[Night_Project(s)],
-/*217 - EPS_RAW4*/ EEAAO_RAW.[Day_Project(s)],
-/*218 - EPS_RAW4*/ EEAAO_RAW.[RONA(s)],
-/*219 - EPS_RAW4*/ EEAAO_RAW.[Night_RONA(s)],
-/*220 - EPS_RAW4*/ EEAAO_RAW.[Day_RONA(s)],
-/*221 - EPS_RAW4*/ EEAAO_RAW.[Ready_Talking(s)],
-/*222 - EPS_RAW4*/ EEAAO_RAW.[Night_Ready_Talking(s)],
-/*223 - EPS_RAW4*/ EEAAO_RAW.[Day_Ready_Talking(s)],
-/*224 - EPS_RAW4*/ EEAAO_RAW.[Special_Task(s)],
-/*225 - EPS_RAW4*/ EEAAO_RAW.[Night_Special_Task(s)],
-/*226 - EPS_RAW4*/ EEAAO_RAW.[Day_Special_Task(s)],
-/*227 - EPS_RAW4*/ EEAAO_RAW.[Technical_Problems(s)],
-/*228 - EPS_RAW4*/ EEAAO_RAW.[Night_Technical_Problems(s)],
-/*229 - EPS_RAW4*/ EEAAO_RAW.[Day_Technical_Problems(s)],
-/*230 - EPS_RAW4*/ EEAAO_RAW.[Training(s)],
-/*231 - EPS_RAW4*/ EEAAO_RAW.[Night_Training(s)],
-/*232 - EPS_RAW4*/ EEAAO_RAW.[Day_Training(s)],
-/*233 - EPS_RAW4*/ EEAAO_RAW.[Unscheduled_Picklist(s)],
-/*234 - EPS_RAW4*/ EEAAO_RAW.[Night_Unscheduled_Picklist(s)],
-/*235 - EPS_RAW4*/ EEAAO_RAW.[Day_Unscheduled_Picklist(s)],
-/*236 - EPS_RAW4*/ EEAAO_RAW.[Work_Council(s)],
-/*237 - EPS_RAW4*/ EEAAO_RAW.[Night_Work_Council(s)],
-/*238 - EPS_RAW4*/ EEAAO_RAW.[Day_Work_Council(s)],
-/*239 - Target*/ EEAAO_RAW.[Overall CPH tar],
-/*240 - Target*/ EEAAO_RAW.[Phone CPH tar],
-/*241 - Target*/ EEAAO_RAW.[Non Phone CPH tar],
-/*242 - Target*/ EEAAO_RAW.[Quality - Customer Impact tar],
-/*243 - Target*/ EEAAO_RAW.[Quality - Business Impact tar],
-/*244 - Target*/ EEAAO_RAW.[Quality - Compliance Impact tar],
-/*245 - Target*/ EEAAO_RAW.[Quality - Overall tar],
-/*246 - Target*/ EEAAO_RAW.[AHT Phone tar],
-/*247 - Target*/ EEAAO_RAW.[AHT Non-phone tar],
-/*248 - Target*/ EEAAO_RAW.[AHT Overall tar],
-/*249 - Target*/ EEAAO_RAW.[Hold (phone) tar],
-/*250 - Target*/ EEAAO_RAW.[AACW (phone) tar],
-/*251 - Target*/ EEAAO_RAW.[Avg Talk Time tar],
-/*252 - Target*/ EEAAO_RAW.[Phone CSAT tar],
-/*253 - Target*/ EEAAO_RAW.[Non phone CSAT tar],
-/*254 - Target*/ EEAAO_RAW.[Overall CSAT tar],
-/*255 - Target*/ EEAAO_RAW.[PSAT tar],
-/*256 - Target*/ EEAAO_RAW.[PSAT Vietnamese tar],
-/*257 - Target*/ EEAAO_RAW.[PSAT English (American) tar],
-/*258 - Target*/ EEAAO_RAW.[PSAT English (Great Britain) tar],
-/*259 - Target*/ EEAAO_RAW.[CSAT Reso tar],
-/*260 - Target*/ [Quality - personalization tar],
-/*261 - Target*/ [Quality - proactivity tar],
-/*262 - Target*/ [Quality - resolution tar],
-/*263 - ROSTER_RAW*/ EEAAO_RAW.[ScheduleHours(H)],
-/*264 - ROSTER_RAW*/ EEAAO_RAW.[IO_Standard(H)],
-/*265 - ROSTER_RAW*/ EEAAO_RAW.[IO_Standard_ExcluBreak(H)],
-/*266 - ROSTER_RAW*/ EEAAO_RAW.[SchedLeave(H)],
-/*267 - ROSTER_RAW*/ EEAAO_RAW.[SchedUPL(H)],
-/*268 - ROSTER_RAW*/ EEAAO_RAW.[Site],
-/*269 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG Phone)], 
-/*270 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG Phone)], 
-/*271 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG NonPhone)], 
-/*272 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG NonPhone)], 
-/*273 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey_VIPhone], 
-/*274 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score_VIPhone], 
-/*275 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey_VINonPhone], 
-/*276 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score_VINonPhone], 
-/*277 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(UB)], 
-/*278 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(UB)], 
-/*279 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN)], 
-/*280 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN)],
-/*281 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN Phone)],
-/*282 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN Phone)],
-/*283 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN NonPhone)],
-/*284 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)],
-/*285 - ROSTER_RAW*/ EEAAO_RAW.[Production_Start_Date]
+/*060 - RONA_RAW*/ EEAAO_RAW.[#RONA],
+/*061 - CUIC_RAW*/ EEAAO_RAW.[AgentAvailTime(s)],
+/*062 - CUIC_RAW*/ EEAAO_RAW.[CUICLoggedTime(s)],
+/*063 - EPS_RAW4*/ EEAAO_RAW.[Productive(s)],
+/*064 - EPS_RAW4*/ EEAAO_RAW.[Night_Productive(s)],
+/*065 - EPS_RAW4*/ EEAAO_RAW.[Day_Productive(s)],
+/*066 - EPS_RAW4*/ EEAAO_RAW.[Downtime(s)],
+/*067 - EPS_RAW4*/ EEAAO_RAW.[Night_Downtime(s)],
+/*068 - EPS_RAW4*/ EEAAO_RAW.[Day_Downtime(s)],
+/*069 - EPS_RAW4*/ EEAAO_RAW.[Delivery(s)],
+/*070 - EPS_RAW4*/ EEAAO_RAW.[Night_Delivery(s)],
+/*071 - EPS_RAW4*/ EEAAO_RAW.[Day_Delivery(s)],
+/*072 - AHT_RAW*/ EEAAO_RAW.[Total_IB(s)],
+/*073 - AHT_RAW*/ EEAAO_RAW.[Overall_AHT_Time],
+/*074 - AHT_RAW*/ EEAAO_RAW.[Overall_AHT_Count],
+/*075 - AHT_RAW*/ EEAAO_RAW.[AHT_Phone_time(s)],
+/*076 - AHT_RAW*/ EEAAO_RAW.[AHT_Phone_Count],
+/*077 - AHT_RAW*/ EEAAO_RAW.[AHT_NonPhone_time(s)],
+/*078 - AHT_RAW*/ EEAAO_RAW.[AHT_NonPhone_Count],
+/*079 - AHT_RAW*/ EEAAO_RAW.[Talk_Time(s)],
+/*080 - AHT_RAW*/ EEAAO_RAW.[Talk_Count],
+/*081 - AHT_RAW*/ EEAAO_RAW.[Wrap_Time(s)],
+/*082 - AHT_RAW*/ EEAAO_RAW.[Wrap_Count],
+/*083 - AHT_RAW*/ EEAAO_RAW.[Hold_Time(s)],
+/*084 - AHT_RAW*/ EEAAO_RAW.[Hold_Count],
+/*085 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT_TP],
+/*086 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey_TP],
+/*087 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT_TP],
+/*088 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey_TP],
+/*089 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT_RS],
+/*090 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey_RS],
+/*091 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT_RS],
+/*092 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey_RS],
+/*093 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_CSAT],
+/*094 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Phone_Survey],
+/*095 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_CSAT],
+/*096 - CSAT_CMB_RAW2*/ EEAAO_RAW.[NonPhone_Survey],
+/*097 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score],
+/*098 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey],
+/*099 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(UB)],
+/*100 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(UB)],
+/*101 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(EN)],
+/*102 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(EN)],
+/*103 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(XU)],
+/*104 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(XU)],
+/*105 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG)],
+/*106 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG)],
+/*107 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG Overall)],
+/*108 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG Overall)],
+/*109 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey],
+/*110 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score],
+/*111 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(VN)],
+/*112 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(VN)],
+/*113 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(Ame)],
+/*114 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(Ame)],
+/*115 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(Bri)],
+/*116 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(Bri)],
+/*117 - Quality_RAW*/ EEAAO_RAW.[customer_score],
+/*118 - Quality_RAW*/ EEAAO_RAW.[customer_weight],
+/*119 - Quality_RAW*/ EEAAO_RAW.[business_score],
+/*120 - Quality_RAW*/ EEAAO_RAW.[business_weight],
+/*121 - Quality_RAW*/ EEAAO_RAW.[compliance_score],
+/*122 - Quality_RAW*/ EEAAO_RAW.[compliance_weight],
+/*123 - Quality_RAW*/ EEAAO_RAW.[personalization_score], 
+/*124 - Quality_RAW*/ EEAAO_RAW.[personalization_weight], 
+/*125 - Quality_RAW*/ EEAAO_RAW.[proactivity_score], 
+/*126 - Quality_RAW*/ EEAAO_RAW.[proactivity_weight], 
+/*127 - Quality_RAW*/ EEAAO_RAW.[resolution_score], 
+/*128 - Quality_RAW*/ EEAAO_RAW.[resolution_weight],
+/*129 - WpSummary_RAW*/ EEAAO_RAW.[Total Ploted(s)],
+/*130 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Productive(s)],
+/*131 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Downtime(s)],
+/*132 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Phone(s)],
+/*133 - WpSummary_RAW*/ EEAAO_RAW.[Plotted Picklist(s)],
+/*134 - WpSummary_RAW*/ EEAAO_RAW.[Break_Offline Ploted(s)],
+/*135 - WpSummary_RAW*/ EEAAO_RAW.[Lunch Ploted(s)],
+/*136 - WpSummary_RAW*/ EEAAO_RAW.[Coaching Ploted(s)],
+/*137 - WpSummary_RAW*/ EEAAO_RAW.[Team_Meeting Ploted(s)],
+/*138 - WpSummary_RAW*/ EEAAO_RAW.[Break Ploted(s)],
+/*139 - WpSummary_RAW*/ EEAAO_RAW.[Training Ploted(s)],
+/*140 - WpSummary_RAW*/ EEAAO_RAW.[Training_Offline Ploted(s)],
+/*141 - WpSummary_RAW*/ EEAAO_RAW.[Termination Ploted(s)],
+/*142 - ROSTER_RAW*/ EEAAO_RAW.[Attendance(s)],
+/*143 - ROSTER_RAW*/ ISNULL(EEAAO_RAW.[ScheduleSeconds(s)],0) + ISNULL(EEAAO_RAW.[OT_Registered(s)],0) AS [ScheduleSeconds(s)],
+/*144 - EPS_RAW4*/ EEAAO_RAW.[StaffTime(s)],
+/*145 - EPS_RAW4*/ EEAAO_RAW.[Night_StaffTime(s)],
+/*146 - EPS_RAW4*/ EEAAO_RAW.[Day_StaffTime(s)],
+/*147 - EPS_RAW4*/ EEAAO_RAW.[Break(s)],
+/*148 - EPS_RAW4*/ EEAAO_RAW.[Night_Break(s)],
+/*149 - EPS_RAW4*/ EEAAO_RAW.[Day_Break(s)],
+/*150 - EPS_RAW4*/ EEAAO_RAW.[Global_Support(s)],
+/*151 - EPS_RAW4*/ EEAAO_RAW.[Night_Global_Support(s)],
+/*152 - EPS_RAW4*/ EEAAO_RAW.[Day_Global_Support(s)],
+/*153 - EPS_RAW4*/ EEAAO_RAW.[Loaner(s)],
+/*154 - EPS_RAW4*/ EEAAO_RAW.[Night_Loaner(s)],
+/*155 - EPS_RAW4*/ EEAAO_RAW.[Day_Loaner(s)],
+/*156 - EPS_RAW4*/ EEAAO_RAW.[Lunch(s)],
+/*157 - EPS_RAW4*/ EEAAO_RAW.[Night_Lunch(s)],
+/*158 - EPS_RAW4*/ EEAAO_RAW.[Day_Lunch(s)],
+/*159 - EPS_RAW4*/ EEAAO_RAW.[Mass_Issue(s)],
+/*160 - EPS_RAW4*/ EEAAO_RAW.[Night_Mass_Issue(s)],
+/*161 - EPS_RAW4*/ EEAAO_RAW.[Day_Mass_Issue(s)],
+/*162 - EPS_RAW4*/ EEAAO_RAW.[Meeting(s)],
+/*163 - EPS_RAW4*/ EEAAO_RAW.[Night_Meeting(s)],
+/*164 - EPS_RAW4*/ EEAAO_RAW.[Day_Meeting(s)],
+/*165 - EPS_RAW4*/ EEAAO_RAW.[Moderation(s)],
+/*166 - EPS_RAW4*/ EEAAO_RAW.[Night_Moderation(s)],
+/*167 - EPS_RAW4*/ EEAAO_RAW.[Day_Moderation(s)],
+/*168 - EPS_RAW4*/ EEAAO_RAW.[New_Hire_Training(s)],
+/*169 - EPS_RAW4*/ EEAAO_RAW.[Night_New_Hire_Training(s)],
+/*170 - EPS_RAW4*/ EEAAO_RAW.[Day_New_Hire_Training(s)],
+/*171 - EPS_RAW4*/ EEAAO_RAW.[Not_Working_Yet(s)],
+/*172 - EPS_RAW4*/ EEAAO_RAW.[Night_Not_Working_Yet(s)],
+/*173 - EPS_RAW4*/ EEAAO_RAW.[Day_Not_Working_Yet(s)],
+/*174 - EPS_RAW4*/ EEAAO_RAW.[Payment_Processing(s)],
+/*175 - EPS_RAW4*/ EEAAO_RAW.[Night_Payment_Processing(s)],
+/*176 - EPS_RAW4*/ EEAAO_RAW.[Day_Payment_Processing(s)],
+/*177 - EPS_RAW4*/ EEAAO_RAW.[Personal_Time(s)],
+/*178 - EPS_RAW4*/ EEAAO_RAW.[Night_Personal_Time(s)],
+/*179 - EPS_RAW4*/ EEAAO_RAW.[Day_Personal_Time(s)],
+/*180 - EPS_RAW4*/ EEAAO_RAW.[Picklist_off_Phone(s)],
+/*181 - EPS_RAW4*/ EEAAO_RAW.[Night_Picklist_off_Phone(s)],
+/*182 - EPS_RAW4*/ EEAAO_RAW.[Day_Picklist_off_Phone(s)],
+/*183 - EPS_RAW4*/ EEAAO_RAW.[Project(s)],
+/*184 - EPS_RAW4*/ EEAAO_RAW.[Night_Project(s)],
+/*185 - EPS_RAW4*/ EEAAO_RAW.[Day_Project(s)],
+/*186 - EPS_RAW4*/ EEAAO_RAW.[RONA(s)],
+/*187 - EPS_RAW4*/ EEAAO_RAW.[Night_RONA(s)],
+/*188 - EPS_RAW4*/ EEAAO_RAW.[Day_RONA(s)],
+/*189 - EPS_RAW4*/ EEAAO_RAW.[Ready_Talking(s)],
+/*190 - EPS_RAW4*/ EEAAO_RAW.[Night_Ready_Talking(s)],
+/*191 - EPS_RAW4*/ EEAAO_RAW.[Day_Ready_Talking(s)],
+/*192 - EPS_RAW4*/ EEAAO_RAW.[Special_Task(s)],
+/*193 - EPS_RAW4*/ EEAAO_RAW.[Night_Special_Task(s)],
+/*194 - EPS_RAW4*/ EEAAO_RAW.[Day_Special_Task(s)],
+/*195 - EPS_RAW4*/ EEAAO_RAW.[Technical_Problems(s)],
+/*196 - EPS_RAW4*/ EEAAO_RAW.[Night_Technical_Problems(s)],
+/*197 - EPS_RAW4*/ EEAAO_RAW.[Day_Technical_Problems(s)],
+/*198 - EPS_RAW4*/ EEAAO_RAW.[Training(s)],
+/*199 - EPS_RAW4*/ EEAAO_RAW.[Night_Training(s)],
+/*200 - EPS_RAW4*/ EEAAO_RAW.[Day_Training(s)],
+/*201 - EPS_RAW4*/ EEAAO_RAW.[Unscheduled_Picklist(s)],
+/*202 - EPS_RAW4*/ EEAAO_RAW.[Night_Unscheduled_Picklist(s)],
+/*203 - EPS_RAW4*/ EEAAO_RAW.[Day_Unscheduled_Picklist(s)],
+/*204 - EPS_RAW4*/ EEAAO_RAW.[Work_Council(s)],
+/*205 - EPS_RAW4*/ EEAAO_RAW.[Night_Work_Council(s)],
+/*206 - EPS_RAW4*/ EEAAO_RAW.[Day_Work_Council(s)],
+/*207 - Target*/ EEAAO_RAW.[Overall CPH tar],
+/*208 - Target*/ EEAAO_RAW.[Phone CPH tar],
+/*209 - Target*/ EEAAO_RAW.[Non Phone CPH tar],
+/*210 - Target*/ EEAAO_RAW.[Quality - Customer Impact tar],
+/*211 - Target*/ EEAAO_RAW.[Quality - Business Impact tar],
+/*212 - Target*/ EEAAO_RAW.[Quality - Compliance Impact tar],
+/*213 - Target*/ EEAAO_RAW.[Quality - Overall tar],
+/*214 - Target*/ EEAAO_RAW.[AHT Phone tar],
+/*215 - Target*/ EEAAO_RAW.[AHT Non-phone tar],
+/*216 - Target*/ EEAAO_RAW.[AHT Overall tar],
+/*217 - Target*/ EEAAO_RAW.[Hold (phone) tar],
+/*218 - Target*/ EEAAO_RAW.[AACW (phone) tar],
+/*219 - Target*/ EEAAO_RAW.[Avg Talk Time tar],
+/*220 - Target*/ EEAAO_RAW.[Phone CSAT tar],
+/*221 - Target*/ EEAAO_RAW.[Non phone CSAT tar],
+/*222 - Target*/ EEAAO_RAW.[Overall CSAT tar],
+/*223 - Target*/ EEAAO_RAW.[PSAT tar],
+/*224 - Target*/ EEAAO_RAW.[PSAT Vietnamese tar],
+/*225 - Target*/ EEAAO_RAW.[PSAT English (American) tar],
+/*226 - Target*/ EEAAO_RAW.[PSAT English (Great Britain) tar],
+/*227 - Target*/ EEAAO_RAW.[CSAT Reso tar],
+/*228 - Target*/ [Quality - personalization tar],
+/*229 - Target*/ [Quality - proactivity tar],
+/*230 - Target*/ [Quality - resolution tar],
+/*231 - ROSTER_RAW*/ EEAAO_RAW.[ScheduleHours(H)],
+/*232 - ROSTER_RAW*/ EEAAO_RAW.[IO_Standard(H)],
+/*233 - ROSTER_RAW*/ EEAAO_RAW.[IO_Standard_ExcluBreak(H)],
+/*234 - ROSTER_RAW*/ EEAAO_RAW.[SchedLeave(H)],
+/*235 - ROSTER_RAW*/ EEAAO_RAW.[SchedUPL(H)],
+/*236 - ROSTER_RAW*/ EEAAO_RAW.[Site],
+/*237 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG Phone)], 
+/*238 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG Phone)], 
+/*239 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Score(VI-CSG NonPhone)], 
+/*240 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Csat Survey(VI-CSG NonPhone)], 
+/*241 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey_VIPhone], 
+/*242 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score_VIPhone], 
+/*243 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey_VINonPhone], 
+/*244 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score_VINonPhone], 
+/*245 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_survey(UB)], 
+/*246 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat_Score(UB)], 
+/*247 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN)], 
+/*248 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN)],
+/*249 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN Phone)],
+/*250 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN Phone)],
+/*251 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Score(EN NonPhone)],
+/*252 - CSAT_CMB_RAW2*/ EEAAO_RAW.[Psat Survey(EN NonPhone)],
+/*253 - ROSTER_RAW*/ EEAAO_RAW.[Production_Start_Date],
+/*254 - EPS_RAW4*/ EEAAO_RAW.[On_Contact_Time(s)],
+/*255 - EPS_RAW4*/ EEAAO_RAW.[Night_On_Contact_Time(s)],
+/*256 - EPS_RAW4*/ EEAAO_RAW.[Day_On_Contact_Time(s)],
+/*257 - AHT_RAW*/ EEAAO_RAW.[LC_Count], 
+/*258 - AHT_RAW*/ EEAAO_RAW.[LC_Handling(s)], 
+/*259 - AHT_RAW*/ EEAAO_RAW.[LC_ACW(s)], 
+/*260 - AHT_RAW*/ EEAAO_RAW.[LC_Hold(s)], 
+/*261 - AHT_RAW*/ EEAAO_RAW.[LC_Talk(s)],
+/*262 - CSAT_CMB_RAW2*/ EEAAO_RAW.[LC_CSAT],
+/*263 - CSAT_CMB_RAW2*/ EEAAO_RAW.[LC_Survey]
 FROM EEAAO_RAW
 )
 SELECT * FROM EEAAO_RAW2;
