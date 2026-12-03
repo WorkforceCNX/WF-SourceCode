@@ -1526,3 +1526,133 @@ CREATE TABLE BCOM.KUL_Staff (
 );
 
 Select Top 10 * From BCOM.KUL_Staff
+---------------------------------------------------------
+
+/*DCO.AHT_FRT_Prod_ASI*/
+CREATE TABLE DCO.AHT_FRT_Prod_ASI (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Ticket ID] INT Not Null Primary key,
+[Assignee email] VARCHAR(MAX) Not NULL,
+[Category Buckets [CX]]] VARCHAR(MAX) Not Null, 
+[Ticket created - Date] DATE Not NULL,
+[Ticket solved - Date] DATE NULL,
+[Ticket assigned - Date] DATE Not NULL,
+[Ticket assigned - Year and week] VARCHAR(MAX) Not null,
+[Handle Time (mins)] float(53) null,
+[Full resolution time hours] float(53) null,
+[Solved tickets] INT null
+);
+
+Select Top 10 * From DCO.AHT_FRT_Prod_ASI
+---------------------------------------------------------
+
+/*DCO.AHT_FRT_Prod_GEN*/
+CREATE TABLE DCO.AHT_FRT_Prod_GEN (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Ticket ID] INT Not Null Primary key,
+[Assignee email] VARCHAR(MAX) Not NULL,
+[Category Buckets [CX]]] VARCHAR(MAX) Not Null, 
+[Ticket created - Date] DATE Not NULL,
+[Ticket solved - Date] DATE NULL,
+[Ticket assigned - Date] DATE Not NULL,
+[Ticket assigned - Year and week] VARCHAR(MAX) Not null,
+[Handle Time (mins)] float(53) null,
+[First reply time (hrs)] float(53) null,
+[Solved tickets] INT null
+);
+
+Select Top 10 * From DCO.AHT_FRT_Prod_GEN
+---------------------------------------------------------
+
+/*DCO.AHT_Prod_TNS*/
+CREATE TABLE DCO.AHT_Prod_TNS (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[agent_action_timestamp_utc] VARCHAR(MAX) Null,
+[agent_action_type] VARCHAR(MAX) NULL,
+[agent_completion_time_from_task_generated_sec] float(53) Null, 
+[agent_handle_time_from_task_assignment_sec] float(53) NulL,
+[agent_id] int Not NULL,
+[agent_site] VARCHAR(MAX) Not NULL,
+[assignment_batch_id] VARCHAR(MAX) null,
+[assignment_id] INT Not null Primary key,
+[assignment_outcome] VARCHAR(MAX) Null,
+[email] VARCHAR(MAX) Not Null,
+[is_sla] VARCHAR(MAX) Not Null,
+[policy_judgement] VARCHAR(MAX) Not Null,
+[safety_policy_type] VARCHAR(MAX) Not Null,
+[sla_hrs] float(53) Not NULL,
+[successful_completing_assignment_id] VARCHAR(MAX) null,
+[task_assignment_timestamp_utc] VARCHAR(MAX) Not null,
+[task_generated_timestamp_utc] VARCHAR(MAX) Not null,
+[task_id] VARCHAR(MAX) Not null,
+[task_type] VARCHAR(MAX) Not Null,
+[workflow_id] VARCHAR(MAX) Not Null
+);
+
+Select Top 10 * From DCO.AHT_Prod_TNS
+---------------------------------------------------------
+
+/*DCO.ESC_GEN*/
+CREATE TABLE DCO.ESC_GEN (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Ticket ID] INT Not Null Primary key,
+[Assignee email] VARCHAR(MAX) Not NULL,
+[Update - Date] DATE Not NULL,
+[Category Buckets [CX]]] VARCHAR(MAX) Not Null, 
+[CNX to Internal] float(53) null
+);
+
+Select Top 10 * From DCO.ESC_GEN
+---------------------------------------------------------
+
+/*DCO.MasterRoster*/
+CREATE TABLE DCO.MasterRoster (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[LoB] VARCHAR(MAX) Not Null ,
+[Module] VARCHAR(MAX) Not NULL,
+[Batch] VARCHAR(MAX) Not Null, 
+[EID] INT Not null Primary key,
+[Full Name] VARCHAR(MAX) Not NULL,
+[Supervisor] VARCHAR(MAX) Not NULL,
+[CNX mail] VARCHAR(MAX) Not null,
+[Discord email] VARCHAR(MAX) Not null,
+[Discord username] VARCHAR(MAX) Not null,
+[Discord ID] VARCHAR(MAX) null,
+[Designation] VARCHAR(MAX) null,
+[DOJ] DATE Not NULL,
+[DoB] DATE NULL,
+[Last working date] DATE NULL,
+[Status] VARCHAR(MAX) Not null,
+[New Yubikey ID] VARCHAR(MAX) Not null,
+[Seat Map] int null,
+[Locker] int null,
+[New Locker] int null,
+[Start Date of current role] DATE NULL
+);
+
+Select Top 10 * From DCO.MasterRoster
+---------------------------------------------------------
+
+/*DCO.Roster*/
+CREATE TABLE DCO.Roster (
+[FileName] VARCHAR(50) NULL,
+[ModifiedDate] DATETIME NULL,
+[Name] VARCHAR(MAX) Not Null,
+[Position] VARCHAR(MAX) Not NULL,
+[LOB] VARCHAR(MAX) Not NULL,
+[CNX Email] VARCHAR(MAX) Not null,
+[EID] INT Not null,
+[DOJ] DATE Not NULL,
+[Status] VARCHAR(MAX) Not null,
+[Date] DATE Not NULL,
+[Shift] VARCHAR(MAX) NULL,
+[Roster] INT IDENTITY(1,1) PRIMARY KEY
+);
+
+Select Top 10 * From DCO.Roster
+---------------------------------------------------------
